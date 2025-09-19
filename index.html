@@ -1,0 +1,4630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobSpace - Complete 3D Job Portal with Role-Based Access</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --text-color: #e0e0e0;
+            --primary-color: #9370db;
+            --secondary-color: #483d8b;
+            --card-bg: rgba(26, 26, 26, 0.9);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --header-bg: rgba(10, 10, 10, 0.9);
+            --modal-bg: rgba(15, 15, 15, 0.95);
+            --success-color: #4ade80;
+            --warning-color: #facc15;
+            --error-color: #f87171;
+            --accent-color: #06b6d4;
+            --folder-color: #5227FF;
+            --folder-back-color: #4785ff;
+            --paper-1: #e6e6e6;
+            --paper-2: #f2f2f2;
+            --paper-3: #ffffff;
+        }
+
+        body.light-mode {
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --primary-color: #7c3aed;
+            --secondary-color: #5b21b6;
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --border-color: rgba(0, 0, 0, 0.1);
+            --header-bg: rgba(248, 250, 252, 0.9);
+            --modal-bg: rgba(255, 255, 255, 0.98);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html { 
+            scroll-behavior: smooth;
+        }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg-color); 
+            color: var(--text-color); 
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Light Rays Background Container */
+        .light-rays-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        /* USER ROLE SELECTOR */
+        .role-selector {
+            display: flex;
+            gap: 1rem;
+            margin: 1.5rem 0;
+            justify-content: center;
+        }
+
+        .role-option {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 150px;
+            justify-content: center;
+        }
+
+        .role-option.selected {
+            border-color: var(--primary-color);
+            background: rgba(147, 112, 219, 0.1);
+        }
+
+        .role-option:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .role-option input {
+            display: none;
+        }
+
+        .role-option-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .role-option i {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+
+        .role-option-title {
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .role-option-subtitle {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            color: var(--text-color);
+        }
+
+        /* USER STATUS INDICATOR */
+        .user-status {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            padding: 0.5rem 1rem;
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            z-index: 60;
+            backdrop-filter: blur(10px);
+        }
+
+        .user-status.show {
+            display: flex;
+        }
+
+        .user-avatar {
+            width: 30px;
+            height: 30px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .user-role {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            color: var(--primary-color);
+            text-transform: capitalize;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            opacity: 0.7;
+            transition: all 0.3s;
+            padding: 0.25rem;
+            margin-left: 0.5rem;
+        }
+
+        .logout-btn:hover {
+            opacity: 1;
+            color: var(--error-color);
+        }
+
+        /* SECTION VISIBILITY CONTROLS */
+        .section.hidden {
+            display: none !important;
+        }
+
+        /* CHROMA GRID STYLES */
+        .chroma-grid {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(var(--cols, 3), 320px);
+            grid-auto-rows: auto;
+            justify-content: center;
+            gap: 0.75rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+            box-sizing: border-box;
+            --x: 50%;
+            --y: 50%;
+            --r: 220px;
+        }
+
+        @media (max-width: 1124px) {
+            .chroma-grid {
+                grid-template-columns: repeat(auto-fit, minmax(320px, 320px));
+                gap: 0.5rem;
+                padding: 0.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .chroma-grid {
+                grid-template-columns: 320px;
+                gap: 0.75rem;
+                padding: 1rem;
+            }
+        }
+
+        .chroma-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 320px;
+            height: auto;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            transition: border-color 0.3s ease;
+            background: var(--card-gradient);
+            --mouse-x: 50%;
+            --mouse-y: 50%;
+            --spotlight-color: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+        }
+
+        body.light-mode .chroma-card {
+            border-color: rgba(0, 0, 0, 0.1);
+            --spotlight-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .chroma-card:hover {
+            border-color: var(--card-border);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        body.light-mode .chroma-card:hover {
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .chroma-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at var(--mouse-x) var(--mouse-y), var(--spotlight-color), transparent 70%);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            z-index: 2;
+        }
+
+        .chroma-card:hover::before {
+            opacity: 1;
+        }
+
+        .chroma-img-wrapper {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            padding: 15px;
+            box-sizing: border-box;
+            background: transparent;
+            transition: background 0.3s ease;
+        }
+
+        .chroma-img-wrapper img {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+            border-radius: 15px;
+            display: block;
+        }
+
+        .chroma-info {
+            position: relative;
+            z-index: 1;
+            padding: 1rem 1.25rem;
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            row-gap: 0.25rem;
+            column-gap: 0.75rem;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+        }
+
+        .chroma-info .name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin: 0;
+        }
+
+        .chroma-info .role {
+            color: var(--primary-color);
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .chroma-info .handle {
+            color: var(--text-color);
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        .chroma-info .location {
+            color: var(--text-color);
+            opacity: 0.6;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .chroma-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 3;
+            backdrop-filter: grayscale(1) brightness(0.78);
+            -webkit-backdrop-filter: grayscale(1) brightness(0.78);
+            background: rgba(0, 0, 0, 0.001);
+            mask-image: radial-gradient(
+                circle var(--r) at var(--x) var(--y),
+                transparent 0%,
+                transparent 15%,
+                rgba(0, 0, 0, 0.1) 30%,
+                rgba(0, 0, 0, 0.22) 45%,
+                rgba(0, 0, 0, 0.35) 60%,
+                rgba(0, 0, 0, 0.5) 75%,
+                rgba(0, 0, 0, 0.68) 88%,
+                white 100%
+            );
+            -webkit-mask-image: radial-gradient(
+                circle var(--r) at var(--x) var(--y),
+                transparent 0%,
+                transparent 15%,
+                rgba(0, 0, 0, 0.1) 30%,
+                rgba(0, 0, 0, 0.22) 45%,
+                rgba(0, 0, 0, 0.35) 60%,
+                rgba(0, 0, 0, 0.5) 75%,
+                rgba(0, 0, 0, 0.68) 88%,
+                white 100%
+            );
+        }
+
+        .chroma-fade {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 4;
+            backdrop-filter: grayscale(1) brightness(0.78);
+            -webkit-backdrop-filter: grayscale(1) brightness(0.78);
+            background: rgba(0, 0, 0, 0.001);
+            mask-image: radial-gradient(
+                circle var(--r) at var(--x) var(--y),
+                white 0%,
+                white 15%,
+                rgba(255, 255, 255, 0.9) 30%,
+                rgba(255, 255, 255, 0.78) 45%,
+                rgba(255, 255, 255, 0.65) 60%,
+                rgba(255, 255, 255, 0.5) 75%,
+                rgba(255, 255, 255, 0.32) 88%,
+                transparent 100%
+            );
+            -webkit-mask-image: radial-gradient(
+                circle var(--r) at var(--x) var(--y),
+                white 0%,
+                white 15%,
+                rgba(255, 255, 255, 0.9) 30%,
+                rgba(255, 255, 255, 0.78) 45%,
+                rgba(255, 255, 255, 0.65) 60%,
+                rgba(255, 255, 255, 0.5) 75%,
+                rgba(255, 255, 255, 0.32) 88%,
+                transparent 100%
+            );
+            opacity: 1;
+            transition: opacity 0.25s ease;
+        }
+
+        /* TILTED JOB CARDS */
+        .tilted-card-figure {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            perspective: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tilted-card-mobile-alert {
+            position: absolute;
+            top: 1rem;
+            text-align: center;
+            font-size: 0.875rem;
+            display: none;
+            color: var(--text-color);
+            opacity: 0.7;
+        }
+
+        @media (max-width: 640px) {
+            .tilted-card-mobile-alert {
+                display: block;
+            }
+            .tilted-card-caption {
+                display: none;
+            }
+        }
+
+        .tilted-card-inner {
+            position: relative;
+            transform-style: preserve-3d;
+            width: 100%;
+            height: 100%;
+        }
+
+        .tilted-job-card {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            will-change: transform;
+            transform: translateZ(0);
+            overflow: hidden;
+        }
+
+        .tilted-job-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tilted-card-figure:hover .tilted-job-card::before {
+            opacity: 1;
+        }
+
+        .tilted-card-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+            will-change: transform;
+            transform: translateZ(30px);
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent 0%, rgba(147, 112, 219, 0.1) 100%);
+            border-radius: 20px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tilted-card-figure:hover .tilted-card-overlay {
+            opacity: 1;
+        }
+
+        .tilted-card-caption {
+            pointer-events: none;
+            position: absolute;
+            left: 0;
+            top: 0;
+            border-radius: 8px;
+            background: var(--primary-color);
+            color: white;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(147, 112, 219, 0.3);
+        }
+
+        /* AUTH PAGES */
+        .auth-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 5000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: all 0.5s ease;
+        }
+
+        .auth-overlay.active {
+            opacity: 1;
+        }
+
+        .auth-container {
+            background: var(--modal-bg);
+            border-radius: 24px;
+            padding: 3rem;
+            max-width: 450px;
+            width: 90%;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(20px);
+            position: relative;
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            overflow: hidden;
+        }
+
+        .auth-overlay.active .auth-container {
+            transform: scale(1) translateY(0);
+        }
+
+        .auth-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, var(--primary-color), transparent);
+            animation: rotate 4s linear infinite;
+            z-index: -1;
+        }
+
+        .auth-container::after {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            background: var(--modal-bg);
+            border-radius: 22px;
+            z-index: -1;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-title {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--text-color) 0%, var(--primary-color) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .auth-subtitle {
+            font-size: 1rem;
+            opacity: 0.7;
+            color: var(--text-color);
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            position: relative;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-color);
+            font-size: 1rem;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(147, 112, 219, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-color);
+            opacity: 0.5;
+        }
+
+        .form-input-icon {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary-color);
+        }
+
+        .auth-btn {
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(147, 112, 219, 0.4);
+        }
+
+        .auth-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .auth-btn:hover::before {
+            left: 100%;
+        }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-color);
+        }
+
+        .auth-divider span {
+            color: var(--text-color);
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        .social-auth {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .social-btn {
+            flex: 1;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .social-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .auth-switch {
+            text-align: center;
+            margin-top: 2rem;
+            color: var(--text-color);
+            opacity: 0.7;
+        }
+
+        .auth-switch button {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+
+        .auth-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: all 0.3s;
+        }
+
+        .auth-close:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        /* STAGGERED MENU STYLES */
+        .staggered-menu-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .staggered-menu-wrapper > * {
+            pointer-events: auto;
+        }
+
+        .staggered-menu-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2rem;
+            background: transparent;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .staggered-menu-header > * {
+            pointer-events: auto;
+        }
+
+        .sm-logo {
+            display: flex;
+            align-items: center;
+            user-select: none;
+        }
+
+        .sm-logo-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            letter-spacing: 1px;
+        }
+
+        .auth-buttons {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .auth-trigger {
+            padding: 0.6rem 1.5rem;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .auth-trigger:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .auth-trigger.primary {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .auth-trigger.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(147, 112, 219, 0.4);
+        }
+
+        .sm-toggle {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: var(--text-color);
+            font-weight: 500;
+            font-size: 1rem;
+            line-height: 1;
+            overflow: visible;
+            padding: 0.5rem;
+            transition: color 0.3s ease;
+        }
+
+        .sm-toggle-textWrap {
+            position: relative;
+            display: inline-block;
+            height: 1em;
+            overflow: hidden;
+            white-space: nowrap;
+            width: auto;
+            min-width: 4rem;
+        }
+
+        .sm-toggle-textInner {
+            display: flex;
+            flex-direction: column;
+            line-height: 1;
+        }
+
+        .sm-toggle-line {
+            display: block;
+            height: 1em;
+            line-height: 1;
+        }
+
+        .sm-icon {
+            position: relative;
+            width: 16px;
+            height: 16px;
+            flex: 0 0 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            will-change: transform;
+        }
+
+        .sm-icon-line {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 100%;
+            height: 2px;
+            background: currentColor;
+            border-radius: 2px;
+            transform: translate(-50%, -50%);
+            will-change: transform;
+        }
+
+        .sm-icon-line-v {
+            transform: translate(-50%, -50%) rotate(90deg);
+        }
+
+        .staggered-menu-panel {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: clamp(300px, 38vw, 450px);
+            height: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            padding: 6rem 2rem 2rem;
+            overflow-y: auto;
+            z-index: 10;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .sm-prelayers {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: clamp(300px, 38vw, 450px);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .sm-prelayer {
+            position: absolute;
+            top: 0;
+            right: 0;
+            height: 100%;
+            width: 100%;
+            transform: translateX(0);
+        }
+
+        .sm-panel-inner {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .sm-panel-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            counter-reset: smItem;
+        }
+
+        .sm-panel-itemWrap {
+            position: relative;
+            overflow: hidden;
+            line-height: 1;
+        }
+
+        .sm-panel-item {
+            position: relative;
+            color: var(--text-color);
+            font-weight: 600;
+            font-size: 3rem;
+            cursor: pointer;
+            line-height: 1;
+            letter-spacing: -1px;
+            text-transform: uppercase;
+            transition: color 0.25s;
+            display: inline-block;
+            text-decoration: none;
+            padding-right: 1.4em;
+        }
+
+        .sm-panel-item:hover {
+            color: var(--primary-color);
+        }
+
+        .sm-panel-itemLabel {
+            display: inline-block;
+            will-change: transform;
+            transform-origin: 50% 100%;
+        }
+
+        .sm-panel-list[data-numbering] .sm-panel-item::after {
+            counter-increment: smItem;
+            content: counter(smItem, decimal-leading-zero);
+            position: absolute;
+            top: 0.1em;
+            right: 0.5em;
+            font-size: 1rem;
+            font-weight: 400;
+            color: var(--primary-color);
+            letter-spacing: 0;
+            pointer-events: none;
+            user-select: none;
+            opacity: var(--sm-num-opacity, 0);
+        }
+
+        .sm-socials {
+            margin-top: auto;
+            padding-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .sm-socials-title {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--primary-color);
+        }
+
+        .sm-socials-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .sm-socials-link {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-color);
+            text-decoration: none;
+            position: relative;
+            padding: 2px 0;
+            display: inline-block;
+            transition: color 0.3s ease, opacity 0.3s ease;
+            opacity: 0.7;
+        }
+
+        .sm-socials-link:hover {
+            color: var(--primary-color);
+            opacity: 1;
+        }
+
+        .theme-toggle-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-top: 1px solid var(--border-color);
+            margin-top: 1rem;
+        }
+
+        .theme-toggle-btn {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 50px;
+            padding: 0.5rem 1rem;
+            color: white;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .theme-toggle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(147, 112, 219, 0.4);
+        }
+
+        /* FOLDER STYLES */
+        .folder-wrapper {
+            transform-style: preserve-3d;
+            perspective: 1000px;
+            display: inline-block;
+        }
+
+        .folder {
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            position: relative;
+        }
+
+        .folder:not(.open):hover {
+            transform: translateY(-8px) rotateX(5deg);
+        }
+
+        .folder:not(.open):hover .paper {
+            transform: translate(-50%, 0%);
+        }
+
+        .folder:not(.open):hover .folder__front {
+            transform: skew(15deg) scaleY(0.6);
+        }
+
+        .folder:not(.open):hover .folder__front.right {
+            transform: skew(-15deg) scaleY(0.6);
+        }
+
+        .folder.open {
+            transform: translateY(-8px);
+        }
+
+        .folder.open .paper:nth-child(1) {
+            transform: translate(-120%, -70%) rotateZ(-15deg) translateZ(10px);
+        }
+
+        .folder.open .paper:nth-child(1):hover {
+            transform: translate(-120%, -70%) rotateZ(-15deg) scale(1.1) translateZ(20px);
+        }
+
+        .folder.open .paper:nth-child(2) {
+            transform: translate(10%, -70%) rotateZ(15deg) translateZ(5px);
+            height: 80%;
+        }
+
+        .folder.open .paper:nth-child(2):hover {
+            transform: translate(10%, -70%) rotateZ(15deg) scale(1.1) translateZ(15px);
+        }
+
+        .folder.open .paper:nth-child(3) {
+            transform: translate(-50%, -100%) rotateZ(5deg) translateZ(15px);
+            height: 80%;
+        }
+
+        .folder.open .paper:nth-child(3):hover {
+            transform: translate(-50%, -100%) rotateZ(5deg) scale(1.1) translateZ(25px);
+        }
+
+        .folder.open .folder__front {
+            transform: skew(15deg) scaleY(0.6);
+        }
+
+        .folder.open .folder__front.right {
+            transform: skew(-15deg) scaleY(0.6);
+        }
+
+        .folder__back {
+            position: relative;
+            width: 120px;
+            height: 96px;
+            background: var(--folder-back-color);
+            border-radius: 0px 12px 12px 12px;
+            transform-style: preserve-3d;
+        }
+
+        .folder__back::after {
+            position: absolute;
+            z-index: 0;
+            bottom: 98%;
+            left: 0;
+            content: '';
+            width: 36px;
+            height: 12px;
+            background: var(--folder-back-color);
+            border-radius: 6px 6px 0 0;
+        }
+
+        .paper {
+            position: absolute;
+            z-index: 2;
+            bottom: 10%;
+            left: 50%;
+            transform: translate(-50%, 10%);
+            width: 70%;
+            height: 80%;
+            background: var(--paper-1);
+            border-radius: 8px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #333;
+            text-align: center;
+            padding: 0.3rem;
+            cursor: pointer;
+        }
+
+        .paper:nth-child(2) {
+            background: var(--paper-2);
+            width: 80%;
+            height: 70%;
+        }
+
+        .paper:nth-child(3) {
+            background: var(--paper-3);
+            width: 90%;
+            height: 60%;
+        }
+
+        .folder__front {
+            position: absolute;
+            z-index: 3;
+            width: 100%;
+            height: 100%;
+            background: var(--folder-color);
+            border-radius: 6px 12px 12px 12px;
+            transform-origin: bottom;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .folder__front.right {
+            right: 0;
+        }
+
+        /* Main Content - Now visible with proper z-index */
+        .main-content {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* Sections */
+        .section { 
+            min-height: 100vh; 
+            width: 100%; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            padding: 8rem 5% 5rem; 
+            max-width: 1600px; 
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        .section-title { 
+            font-size: 3rem; 
+            font-weight: 300; 
+            text-align: center; 
+            margin-bottom: 3rem; 
+            letter-spacing: -1px; 
+            color: var(--text-color);
+        }
+        
+        /* Hero Section */
+        #hero { 
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        .hero-content { 
+            max-width: 900px; 
+            width: 100%;
+        }
+        
+        #hero h1 { 
+            font-size: 4.5rem; 
+            font-weight: 200; 
+            letter-spacing: -3px; 
+            background: linear-gradient(135deg, var(--text-color) 30%, var(--primary-color) 100%); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            margin-bottom: 1.5rem; 
+            line-height: 1.1;
+        }
+        
+        #hero h1 strong { 
+            font-weight: 600; 
+        }
+        
+        #hero p { 
+            font-size: 1.3rem; 
+            opacity: 0.8; 
+            margin-bottom: 3rem; 
+            line-height: 1.6;
+            color: var(--text-color);
+        }
+        
+        /* Search Container */
+        .search-container { 
+            display: flex;
+            gap: 0.5rem; 
+            max-width: 600px; 
+            margin: 0 auto 3rem; 
+            background: var(--card-bg); 
+            border-radius: 60px; 
+            padding: 0.8rem; 
+            border: 1px solid var(--border-color); 
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1); 
+        }
+        
+        .search-input { 
+            flex: 1;
+            padding: 1rem 1.5rem; 
+            border: none; 
+            border-radius: 50px; 
+            font-size: 1rem; 
+            background: transparent; 
+            color: var(--text-color); 
+            outline: none; 
+        }
+        
+        .search-input::placeholder { 
+            opacity: 0.6; 
+        }
+        
+        .search-btn { 
+            padding: 1rem 2rem; 
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); 
+            color: white; 
+            border: none; 
+            border-radius: 50px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+            white-space: nowrap;
+        }
+        
+        .search-btn:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 10px 25px rgba(147, 112, 219, 0.4); 
+        }
+
+        /* Statistics */
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.8;
+            color: var(--text-color);
+        }
+
+        /* Categories Section with Folders */
+        #categories {
+            background: rgba(0, 0, 0, 0.02);
+            min-height: 100vh;
+            padding: 5rem 5%;
+        }
+
+        body.light-mode #categories {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .category-folders {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 3rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 0;
+        }
+
+        .category-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .category-item:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            border-color: var(--primary-color);
+        }
+
+        .category-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.5rem;
+            color: var(--text-color);
+        }
+
+        .category-count {
+            font-size: 1rem;
+            opacity: 0.7;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .category-description {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            line-height: 1.5;
+            color: var(--text-color);
+        }
+
+        /* Jobs Section */
+        .filters-bar {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            padding: 0.8rem 1.5rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        .filter-chip.active,
+        .filter-chip:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .jobs-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); 
+            gap: 2rem; 
+            width: 100%; 
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .job-card-wrapper {
+            height: 400px;
+            cursor: pointer;
+        }
+
+        .job-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+            margin-bottom: 1.5rem; 
+        }
+        
+        .company-info { 
+            display: flex; 
+            align-items: center; 
+            gap: 1rem; 
+        }
+        
+        .company-logo { 
+            width: 50px; 
+            height: 50px; 
+            background: var(--primary-color); 
+            border-radius: 12px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-weight: bold; 
+            font-size: 1.1rem; 
+            color: white; 
+        }
+        
+        .job-title { 
+            font-size: 1.3rem; 
+            font-weight: 600; 
+            margin-bottom: 0.5rem; 
+            color: var(--text-color); 
+        }
+        
+        .company-name { 
+            color: var(--primary-color); 
+            font-weight: 500; 
+            margin-bottom: 0.3rem; 
+        }
+        
+        .job-location { 
+            color: var(--text-color); 
+            opacity: 0.7; 
+            font-size: 0.9rem; 
+        }
+        
+        .job-description { 
+            margin: 1rem 0; 
+            color: var(--text-color); 
+            opacity: 0.8; 
+            line-height: 1.5; 
+            flex: 1;
+        }
+        
+        .job-tags { 
+            display: flex; 
+            gap: 0.5rem; 
+            flex-wrap: wrap; 
+            margin: 1rem 0; 
+        }
+        
+        .job-tag { 
+            padding: 0.3rem 0.8rem; 
+            background: var(--border-color); 
+            border-radius: 15px; 
+            font-size: 0.8rem; 
+            color: var(--text-color); 
+            opacity: 0.8; 
+        }
+        
+        .job-footer { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-top: auto;
+        }
+        
+        .job-salary { 
+            font-weight: 600; 
+            color: var(--success-color); 
+            font-size: 1.1rem; 
+        }
+        
+        .job-posted { 
+            font-size: 0.8rem; 
+            opacity: 0.6; 
+            color: var(--text-color);
+        }
+
+        .job-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            color: var(--text-color);
+        }
+
+        .action-btn:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .action-btn.saved {
+            background: var(--error-color);
+            color: white;
+            border-color: var(--error-color);
+        }
+
+        /* Loading States */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+
+        .spinner {
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Empty States */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            opacity: 0.7;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .empty-state h3 {
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state p {
+            color: var(--text-color);
+            opacity: 0.8;
+        }
+        
+        /* Job Detail Modal */
+        .modal-overlay { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0, 0, 0, 0.8); 
+            backdrop-filter: blur(10px); 
+            z-index: 3000; 
+            display: none; 
+            justify-content: center; 
+            align-items: center; 
+            opacity: 0; 
+            transition: all 0.4s ease; 
+        }
+        
+        .modal-overlay.active { 
+            opacity: 1; 
+        }
+        
+        .modal-content { 
+            background: var(--modal-bg); 
+            width: 95%; 
+            max-width: 800px; 
+            max-height: 90vh; 
+            border-radius: 20px; 
+            overflow: hidden; 
+            position: relative; 
+            transform: scale(0.95); 
+            transition: all 0.4s ease; 
+            backdrop-filter: blur(20px); 
+            border: 1px solid var(--border-color); 
+        }
+        
+        .modal-overlay.active .modal-content { 
+            transform: scale(1); 
+        }
+        
+        .modal-header { 
+            padding: 2rem; 
+            border-bottom: 1px solid var(--border-color); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+        }
+        
+        .modal-close { 
+            background: transparent; 
+            border: none; 
+            font-size: 1.5rem; 
+            color: var(--text-color); 
+            cursor: pointer; 
+            opacity: 0.7; 
+            transition: all 0.3s; 
+        }
+        
+        .modal-close:hover { 
+            opacity: 1; 
+        }
+        
+        .modal-body { 
+            padding: 2rem; 
+            max-height: 50vh; 
+            overflow-y: auto; 
+        }
+        
+        .modal-body::-webkit-scrollbar { 
+            width: 6px; 
+        }
+        
+        .modal-body::-webkit-scrollbar-track { 
+            background: transparent; 
+        }
+        
+        .modal-body::-webkit-scrollbar-thumb { 
+            background: var(--primary-color); 
+            border-radius: 3px; 
+        }
+        
+        .job-detail-header { 
+            display: flex; 
+            gap: 1.5rem; 
+            margin-bottom: 2rem; 
+        }
+        
+        .job-detail-info h2 { 
+            font-size: 1.8rem; 
+            margin-bottom: 0.5rem; 
+            color: var(--text-color);
+        }
+        
+        .job-detail-meta { 
+            display: flex; 
+            gap: 2rem; 
+            margin: 1rem 0; 
+            flex-wrap: wrap; 
+        }
+        
+        .meta-item { 
+            display: flex; 
+            align-items: center; 
+            gap: 0.5rem; 
+        }
+        
+        .meta-item i { 
+            color: var(--primary-color); 
+        }
+
+        .meta-item span {
+            color: var(--text-color);
+        }
+        
+        .job-section { 
+            margin: 1.5rem 0; 
+        }
+        
+        .job-section h3 { 
+            color: var(--primary-color); 
+            margin-bottom: 1rem; 
+            font-size: 1.2rem; 
+        }
+        
+        .job-section p, 
+        .job-section ul { 
+            line-height: 1.6; 
+            color: var(--text-color); 
+            opacity: 0.9; 
+        }
+        
+        .job-section ul { 
+            padding-left: 1.5rem; 
+        }
+        
+        .job-section ul li { 
+            margin-bottom: 0.5rem; 
+        }
+        
+        .modal-footer { 
+            padding: 2rem; 
+            border-top: 1px solid var(--border-color); 
+            display: flex; 
+            gap: 1rem; 
+            justify-content: flex-end; 
+        }
+        
+        .btn { 
+            padding: 1rem 2rem; 
+            border-radius: 50px; 
+            border: none; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+        }
+        
+        .btn-primary { 
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); 
+            color: white; 
+        }
+        
+        .btn-primary:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 10px 25px rgba(147, 112, 219, 0.4); 
+        }
+        
+        .btn-secondary { 
+            background: transparent; 
+            color: var(--text-color); 
+            border: 1px solid var(--border-color); 
+        }
+        
+        .btn-secondary:hover { 
+            background: var(--card-bg); 
+        }
+        
+        /* Toast Notification */
+        .toast { 
+            position: fixed; 
+            top: 100px; 
+            right: 20px; 
+            background: var(--success-color); 
+            color: white; 
+            padding: 1rem 1.5rem; 
+            border-radius: 10px; 
+            z-index: 4000; 
+            transform: translateX(100%); 
+            transition: all 0.3s ease; 
+        }
+        
+        .toast.show { 
+            transform: translateX(0); 
+        }
+        
+        /* Footer */
+        footer { 
+            text-align: center; 
+            padding: 3rem 5%; 
+            background: var(--card-bg); 
+            margin-top: 3rem;
+            color: var(--text-color);
+        }
+
+        /* Light mode overrides */
+        body.light-mode .sm-logo-text {
+            color: var(--primary-color);
+        }
+        
+        body.light-mode .staggered-menu-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-left: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        body.light-mode .sm-panel-item {
+            color: var(--text-color);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .staggered-menu-panel {
+                width: 100%;
+                right: 0;
+            }
+            .sm-prelayers {
+                width: 100%;
+                right: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            #hero h1 { 
+                font-size: 3rem; 
+            }
+            
+            .search-container { 
+                flex-direction: column; 
+            }
+            
+            .jobs-grid { 
+                grid-template-columns: 1fr; 
+            }
+            
+            .category-folders { 
+                grid-template-columns: 1fr; 
+                gap: 2rem; 
+            }
+            
+            .job-detail-header { 
+                flex-direction: column; 
+            }
+            
+            .job-detail-meta { 
+                flex-direction: column; 
+                gap: 1rem; 
+            }
+            
+            .modal-content { 
+                width: 98%; 
+                margin: 1rem; 
+            }
+            
+            .sm-panel-item { 
+                font-size: 2.5rem; 
+            }
+            
+            .staggered-menu-header { 
+                padding: 1.5rem; 
+            }
+
+            .section {
+                padding: 6rem 3% 3rem;
+            }
+
+            .filters-bar {
+                justify-content: flex-start;
+                overflow-x: auto;
+                padding-bottom: 0.5rem;
+            }
+
+            .filter-chip {
+                white-space: nowrap;
+            }
+
+            .folder__back {
+                width: 100px;
+                height: 80px;
+            }
+
+            .auth-container {
+                padding: 2rem;
+                margin: 1rem;
+            }
+
+            .auth-title {
+                font-size: 2rem;
+            }
+
+            .social-auth {
+                flex-direction: column;
+            }
+
+            .role-selector {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .role-option {
+                min-width: auto;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-section { 
+                grid-template-columns: 1fr; 
+            }
+            
+            .category-folders { 
+                padding: 1rem 0; 
+            }
+
+            #hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .section {
+                padding: 5rem 2% 2rem;
+            }
+
+            .folder__back {
+                width: 90px;
+                height: 72px;
+            }
+
+            .job-card-wrapper {
+                height: 350px;
+            }
+
+            .auth-buttons {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .user-status {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin: 1rem 0;
+                border-radius: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Light Rays Background -->
+    <div id="lightRaysContainer" class="light-rays-container"></div>
+    
+    <!-- User Status Indicator -->
+    <div id="userStatus" class="user-status">
+        <div class="user-avatar" id="userAvatar"></div>
+        <div class="user-info">
+            <div class="user-name" id="userName"></div>
+            <div class="user-role" id="userRole"></div>
+        </div>
+        <button class="logout-btn" id="logoutBtn" title="Logout">
+            <i class="fas fa-sign-out-alt"></i>
+        </button>
+    </div>
+    
+    <!-- Auth Overlay -->
+    <div id="authOverlay" class="auth-overlay">
+        <div class="auth-container">
+            <button class="auth-close" id="authClose">&times;</button>
+            <div class="auth-header">
+                <h2 class="auth-title" id="authTitle">Welcome Back</h2>
+                <p class="auth-subtitle" id="authSubtitle">Sign in to your account</p>
+            </div>
+            <form class="auth-form" id="authForm">
+                <div class="form-group" id="nameGroup" style="display: none;">
+                    <input type="text" class="form-input" placeholder="Full Name" id="nameInput">
+                    <i class="fas fa-user form-input-icon"></i>
+                </div>
+                <div class="form-group">
+                    <input type="email" class="form-input" placeholder="Email Address" id="emailInput">
+                    <i class="fas fa-envelope form-input-icon"></i>
+                </div>
+                <div class="form-group">
+                    <input type="password" class="form-input" placeholder="Password" id="passwordInput">
+                    <i class="fas fa-lock form-input-icon"></i>
+                </div>
+                <div class="form-group" id="confirmPasswordGroup" style="display: none;">
+                    <input type="password" class="form-input" placeholder="Confirm Password" id="confirmPasswordInput">
+                    <i class="fas fa-lock form-input-icon"></i>
+                </div>
+                
+                <!-- Role Selector (only for signup) -->
+                <div class="role-selector" id="roleSelector" style="display: none;">
+                    <label class="role-option" id="jobSeekerOption">
+                        <input type="radio" name="userRole" value="jobseeker" checked>
+                        <div class="role-option-content">
+                            <i class="fas fa-search"></i>
+                            <div class="role-option-title">Job Seeker</div>
+                            <div class="role-option-subtitle">Find opportunities</div>
+                        </div>
+                    </label>
+                    <label class="role-option" id="employerOption">
+                        <input type="radio" name="userRole" value="employer">
+                        <div class="role-option-content">
+                            <i class="fas fa-building"></i>
+                            <div class="role-option-title">Employer</div>
+                            <div class="role-option-subtitle">Find talent</div>
+                        </div>
+                    </label>
+                </div>
+                
+                <button type="submit" class="auth-btn" id="authSubmitBtn">Sign In</button>
+            </form>
+            <div class="auth-divider">
+                <span>or continue with</span>
+            </div>
+            <div class="social-auth">
+                <button class="social-btn" type="button">
+                    <i class="fab fa-google"></i>
+                    Google
+                </button>
+                <button class="social-btn" type="button">
+                    <i class="fab fa-github"></i>
+                    GitHub
+                </button>
+            </div>
+            <div class="auth-switch">
+                <span id="authSwitchText">Don't have an account?</span>
+                <button type="button" id="authSwitchBtn">Sign Up</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Staggered Menu -->
+    <div class="staggered-menu-wrapper" id="staggeredMenu">
+        <!-- Pre-layers for stagger effect -->
+        <div class="sm-prelayers">
+            <div class="sm-prelayer" style="background: #B19EEF;"></div>
+            <div class="sm-prelayer" style="background: #5227FF;"></div>
+        </div>
+        
+        <!-- Header with logo and toggle -->
+        <header class="staggered-menu-header">
+            <div class="sm-logo">
+                <div class="sm-logo-text">JobSpace</div>
+            </div>
+            
+            <div class="auth-buttons" id="authButtonsContainer">
+                <button class="auth-trigger" id="signInTrigger">Sign In</button>
+                <button class="auth-trigger primary" id="signUpTrigger">Sign Up</button>
+            </div>
+            
+            <button class="sm-toggle" id="menuToggle" aria-label="Toggle menu">
+                <span class="sm-toggle-textWrap">
+                    <span class="sm-toggle-textInner" id="toggleText">
+                        <span class="sm-toggle-line">Menu</span>
+                        <span class="sm-toggle-line">Close</span>
+                    </span>
+                </span>
+                <span class="sm-icon" id="menuIcon">
+                    <span class="sm-icon-line" id="iconLineH"></span>
+                    <span class="sm-icon-line sm-icon-line-v" id="iconLineV"></span>
+                </span>
+            </button>
+        </header>
+        
+        <!-- Menu Panel -->
+        <aside class="staggered-menu-panel" id="menuPanel">
+            <div class="sm-panel-inner">
+                <ul class="sm-panel-list" data-numbering id="menuItems">
+                    <li class="sm-panel-itemWrap">
+                        <a class="sm-panel-item" href="#" data-scroll-to="hero">
+                            <span class="sm-panel-itemLabel">Home</span>
+                        </a>
+                    </li>
+                    <li class="sm-panel-itemWrap">
+                        <a class="sm-panel-item" href="#" data-scroll-to="categories">
+                            <span class="sm-panel-itemLabel">Categories</span>
+                        </a>
+                    </li>
+                    <li class="sm-panel-itemWrap" id="candidatesMenuItem">
+                        <a class="sm-panel-item" href="#" data-scroll-to="candidates">
+                            <span class="sm-panel-itemLabel">Candidates</span>
+                        </a>
+                    </li>
+                    <li class="sm-panel-itemWrap" id="jobsMenuItem">
+                        <a class="sm-panel-item" href="#" data-scroll-to="jobs">
+                            <span class="sm-panel-itemLabel">Jobs</span>
+                        </a>
+                    </li>
+                    <li class="sm-panel-itemWrap">
+                        <a class="sm-panel-item" href="#" data-scroll-to="about">
+                            <span class="sm-panel-itemLabel">About</span>
+                        </a>
+                    </li>
+                </ul>
+                
+                <!-- Theme Toggle in Menu -->
+                <div class="theme-toggle-menu">
+                    <button class="theme-toggle-btn" id="themeToggleMenu">
+                        <i class="fas fa-moon"></i> <span id="themeText">Dark Mode</span>
+                    </button>
+                </div>
+                
+                <!-- Social Links -->
+                <div class="sm-socials">
+                    <h3 class="sm-socials-title">Connect</h3>
+                    <ul class="sm-socials-list">
+                        <li><a href="#" class="sm-socials-link">LinkedIn</a></li>
+                        <li><a href="#" class="sm-socials-link">Twitter</a></li>
+                        <li><a href="#" class="sm-socials-link">GitHub</a></li>
+                        <li><a href="#" class="sm-socials-link">Email</a></li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Hero Section -->
+        <section class="section" id="hero">
+            <div class="hero-content">
+                <h1>Find Your <strong>Next Dimension</strong></h1>
+                <p id="heroDescription">Join thousands of professionals discovering their dream careers in our immersive 3D job portal. Where talent meets opportunity in a whole new dimension.</p>
+                
+                <div class="search-container">
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search jobs, companies, or skills...">
+                    <button id="searchBtn" class="search-btn">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </div>
+
+                <!-- Statistics -->
+                <div class="stats-section">
+                    <div class="stat-card">
+                        <div class="stat-number">500+</div>
+                        <div class="stat-label">Active Jobs</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">50+</div>
+                        <div class="stat-label">Companies</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">1000+</div>
+                        <div class="stat-label">Job Seekers</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">95%</div>
+                        <div class="stat-label">Success Rate</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Categories Section with Interactive Folders -->
+        <section class="section" id="categories">
+            <h2 class="section-title">Browse by Category</h2>
+            
+            <div class="category-folders" id="categoryFolders">
+                <!-- Categories with folders will be generated by JavaScript -->
+            </div>
+        </section>
+        
+        <!-- Candidates Section with ChromaGrid (Visible to Employers) -->
+        <section class="section" id="candidates">
+            <h2 class="section-title">Featured Candidates</h2>
+            <p style="text-align: center; opacity: 0.8; margin-bottom: 3rem; max-width: 600px;">
+                Discover talented professionals ready to join your team. Browse through our curated selection of top candidates across various industries.
+            </p>
+            
+            <div id="chromaGridContainer">
+                <!-- ChromaGrid will be generated by JavaScript -->
+            </div>
+        </section>
+        
+        <!-- Jobs Section (Visible to Job Seekers) -->
+        <section class="section" id="jobs">
+            <h2 class="section-title">Featured Opportunities</h2>
+            
+            <!-- Filters -->
+            <div class="filters-bar">
+                <div class="filter-chip active" data-category="all">All Jobs</div>
+                <div class="filter-chip" data-category="technology">Technology</div>
+                <div class="filter-chip" data-category="design">Design</div>
+                <div class="filter-chip" data-category="marketing">Marketing</div>
+                <div class="filter-chip" data-category="finance">Finance</div>
+                <div class="filter-chip" data-category="healthcare">Healthcare</div>
+                <div class="filter-chip" data-category="sales">Sales</div>
+            </div>
+            
+            <!-- Loading State -->
+            <div id="jobsLoading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+            </div>
+            
+            <!-- Jobs Grid -->
+            <div id="jobsGrid" class="jobs-grid">
+                <!-- Jobs will be generated by JavaScript -->
+            </div>
+            
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <i class="fas fa-search"></i>
+                <h3>No jobs found</h3>
+                <p>Try adjusting your search criteria or browse other categories.</p>
+            </div>
+        </section>
+        
+        <!-- About Section -->
+        <section class="section" id="about">
+            <h2 class="section-title">About JobSpace</h2>
+            <div style="max-width: 800px; text-align: center; line-height: 1.8; opacity: 0.9;">
+                <p>JobSpace represents the future of job searching, combining cutting-edge 3D technology with intuitive design to create an unparalleled experience for job seekers and employers alike. Our platform connects talent with opportunity through immersive, interactive experiences that go beyond traditional job boards.</p>
+            </div>
+        </section>
+        
+        <footer>
+            <p>&copy; 2025 JobSpace. The Future of Work is Here.</p>
+        </footer>
+    </div>
+    
+    <!-- Job Detail Modal -->
+    <div id="jobModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div id="modalJobInfo"></div>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="modalJobDetails"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="saveJobBtn">
+                    <i class="fas fa-heart"></i> Save Job
+                </button>
+                <button class="btn btn-primary" id="applyJobBtn">
+                    <i class="fas fa-paper-plane"></i> Apply Now
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+    
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    
+    <script>
+        // ============================================
+        // USER MANAGEMENT SYSTEM
+        // ============================================
+        
+        const API_BASE_URL = 'http://localhost:5001';
+        
+        class UserManager {
+            constructor() {
+                this.currentUser = this.getCurrentUserFromStorage();
+                this.init();
+            }
+            
+            getCurrentUserFromStorage() {
+                try {
+                    return JSON.parse(localStorage.getItem('jobspace_user') || 'null');
+                } catch (e) {
+                    return null;
+                }
+            }
+            
+            init() {
+                this.updateUI();
+                this.setupEventListeners();
+                // Check if user is logged in on page load
+                if (this.currentUser) {
+                    this.updateContentVisibility();
+                } else {
+                    // Try to get user from session
+                    this.fetchCurrentUser();
+                }
+            }
+            
+            setupEventListeners() {
+                document.getElementById('logoutBtn').addEventListener('click', () => {
+                    this.logout();
+                });
+            }
+            
+            async fetchCurrentUser() {
+                try {
+                    const response = await fetch(API_BASE_URL + '/api/user');
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.setUser(data.user);
+                    } else {
+                        // Not logged in, clear any stale data
+                        this.currentUser = null;
+                        localStorage.removeItem('jobspace_user');
+                        this.updateUI();
+                        this.updateContentVisibility();
+                    }
+                } catch (error) {
+                    console.error('Failed to fetch current user:', error);
+                    // In offline mode, keep current user if exists
+                    if (this.currentUser) {
+                        this.updateUI();
+                        this.updateContentVisibility();
+                    }
+                }
+            }
+            
+            async setUser(userData) {
+                this.currentUser = userData;
+                localStorage.setItem('jobspace_user', JSON.stringify(userData));
+                this.updateUI();
+                this.updateContentVisibility();
+                
+                // Update job portal with user data
+                if (window.jobPortal) {
+                    window.jobPortal.updateUser(userData);
+                }
+            }
+            
+            async logout() {
+                try {
+                    const response = await fetch(API_BASE_URL + '/api/logout', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        this.currentUser = null;
+                        localStorage.removeItem('jobspace_user');
+                        this.updateUI();
+                        this.updateContentVisibility();
+                        showToast('Logged out successfully');
+                        
+                        // Refresh job portal
+                        if (window.jobPortal) {
+                            window.jobPortal.refresh();
+                        }
+                    } else {
+                        // Even if API fails, logout locally
+                        this.currentUser = null;
+                        localStorage.removeItem('jobspace_user');
+                        this.updateUI();
+                        this.updateContentVisibility();
+                        showToast('Logged out locally');
+                        
+                        if (window.jobPortal) {
+                            window.jobPortal.refresh();
+                        }
+                    }
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    // Logout locally if API fails
+                    this.currentUser = null;
+                    localStorage.removeItem('jobspace_user');
+                    this.updateUI();
+                    this.updateContentVisibility();
+                    showToast('Logged out locally');
+                    
+                    if (window.jobPortal) {
+                        window.jobPortal.refresh();
+                    }
+                }
+            }
+            
+            isLoggedIn() {
+                return this.currentUser !== null;
+            }
+            
+            getUserRole() {
+                return this.currentUser?.role || null;
+            }
+            
+            updateUI() {
+                const userStatus = document.getElementById('userStatus');
+                const authButtons = document.getElementById('authButtonsContainer');
+                
+                if (this.isLoggedIn()) {
+                    userStatus.classList.add('show');
+                    authButtons.style.display = 'none';
+                    
+                    // Update user info
+                    document.getElementById('userAvatar').textContent = this.currentUser.name.substring(0, 2).toUpperCase();
+                    document.getElementById('userName').textContent = this.currentUser.name;
+                    document.getElementById('userRole').textContent = this.currentUser.role;
+                } else {
+                    userStatus.classList.remove('show');
+                    authButtons.style.display = 'flex';
+                }
+            }
+            
+            updateContentVisibility() {
+                const role = this.getUserRole();
+                const candidatesSection = document.getElementById('candidates');
+                const jobsSection = document.getElementById('jobs');
+                const candidatesMenuItem = document.getElementById('candidatesMenuItem');
+                const jobsMenuItem = document.getElementById('jobsMenuItem');
+                const heroDescription = document.getElementById('heroDescription');
+                const searchInput = document.getElementById('searchInput');
+                
+                // Reset visibility
+                candidatesSection.classList.remove('hidden');
+                jobsSection.classList.remove('hidden');
+                candidatesMenuItem.style.display = 'block';
+                jobsMenuItem.style.display = 'block';
+                
+                if (role === 'jobseeker') {
+                    // Job seekers see only jobs
+                    candidatesSection.classList.add('hidden');
+                    candidatesMenuItem.style.display = 'none';
+                    heroDescription.textContent = 'Discover your dream job with our immersive 3D job portal. Explore opportunities that match your skills and career goals.';
+                    searchInput.placeholder = 'Search jobs, companies, or skills...';
+                } else if (role === 'employer') {
+                    // Employers see only candidates
+                    jobsSection.classList.add('hidden');
+                    jobsMenuItem.style.display = 'none';
+                    heroDescription.textContent = 'Find exceptional talent with our revolutionary candidate discovery platform. Connect with top professionals in your industry.';
+                    searchInput.placeholder = 'Search candidates, skills, or locations...';
+                } else {
+                    // Not logged in - show both (default behavior)
+                    heroDescription.textContent = 'Join thousands of professionals discovering their dream careers in our immersive 3D job portal. Where talent meets opportunity in a whole new dimension.';
+                    searchInput.placeholder = 'Search jobs, companies, or skills...';
+                }
+            }
+        }
+
+        // ============================================
+        // OGL LIBRARY (Minimal WebGL Framework)
+        // ============================================
+        
+        class Renderer {
+            constructor(options = {}) {
+                this.canvas = document.createElement('canvas');
+                this.gl = this.canvas.getContext('webgl2') || this.canvas.getContext('webgl');
+                this.dpr = options.dpr || window.devicePixelRatio || 1;
+                
+                if (!this.gl) {
+                    throw new Error('WebGL not supported');
+                }
+                
+                if (options.alpha) {
+                    this.gl.enable(this.gl.BLEND);
+                    this.gl.blendFunc(this.gl.SRC_ALPHA, this.gl.ONE_MINUS_SRC_ALPHA);
+                }
+            }
+            
+            setSize(width, height) {
+                this.canvas.width = width * this.dpr;
+                this.canvas.height = height * this.dpr;
+                this.canvas.style.width = width + 'px';
+                this.canvas.style.height = height + 'px';
+                this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+            }
+            
+            render({ scene }) {
+                this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+                scene.program.use();
+                scene.geometry.draw();
+            }
+        }
+
+        class Triangle {
+            constructor(gl) {
+                this.gl = gl;
+                this.buffer = gl.createBuffer();
+                
+                const vertices = new Float32Array([
+                    -1, -1,
+                     3, -1,
+                    -1,  3
+                ]);
+                
+                gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+                gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+            }
+            
+            draw() {
+                this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.buffer);
+                this.gl.enableVertexAttribArray(0);
+                this.gl.vertexAttribPointer(0, 2, this.gl.FLOAT, false, 0, 0);
+                this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
+            }
+        }
+
+        class Program {
+            constructor(gl, { vertex, fragment, uniforms = {} }) {
+                this.gl = gl;
+                this.uniforms = uniforms;
+                
+                this.vertexShader = this.createShader(gl.VERTEX_SHADER, vertex);
+                this.fragmentShader = this.createShader(gl.FRAGMENT_SHADER, fragment);
+                this.program = this.createProgram();
+                
+                this.uniformLocations = {};
+                Object.keys(uniforms).forEach(name => {
+                    this.uniformLocations[name] = gl.getUniformLocation(this.program, name);
+                });
+            }
+            
+            createShader(type, source) {
+                const shader = this.gl.createShader(type);
+                this.gl.shaderSource(shader, source);
+                this.gl.compileShader(shader);
+                
+                if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
+                    console.error('Shader compilation error:', this.gl.getShaderInfoLog(shader));
+                    this.gl.deleteShader(shader);
+                    return null;
+                }
+                
+                return shader;
+            }
+            
+            createProgram() {
+                const program = this.gl.createProgram();
+                this.gl.attachShader(program, this.vertexShader);
+                this.gl.attachShader(program, this.fragmentShader);
+                this.gl.linkProgram(program);
+                
+                if (!this.gl.getProgramParameter(program, this.gl.LINK_STATUS)) {
+                    console.error('Program linking error:', this.gl.getProgramInfoLog(program));
+                    return null;
+                }
+                
+                return program;
+            }
+            
+            use() {
+                this.gl.useProgram(this.program);
+                this.updateUniforms();
+            }
+            
+            updateUniforms() {
+                Object.keys(this.uniforms).forEach(name => {
+                    const uniform = this.uniforms[name];
+                    const location = this.uniformLocations[name];
+                    
+                    if (location && uniform.value !== undefined) {
+                        if (Array.isArray(uniform.value)) {
+                            switch (uniform.value.length) {
+                                case 2:
+                                    this.gl.uniform2fv(location, uniform.value);
+                                    break;
+                                case 3:
+                                    this.gl.uniform3fv(location, uniform.value);
+                                    break;
+                                default:
+                                    this.gl.uniform1f(location, uniform.value[0]);
+                            }
+                        } else {
+                            this.gl.uniform1f(location, uniform.value);
+                        }
+                    }
+                });
+            }
+        }
+
+        class Mesh {
+            constructor(gl, { geometry, program }) {
+                this.gl = gl;
+                this.geometry = geometry;
+                this.program = program;
+            }
+        }
+
+        // ============================================
+        // LIGHT RAYS IMPLEMENTATION
+        // ============================================
+        
+        class LightRays {
+            constructor(container, options = {}) {
+                this.container = container;
+                this.options = {
+                    raysOrigin: options.raysOrigin || 'top-center',
+                    raysColor: options.raysColor || '#9370db',
+                    raysSpeed: options.raysSpeed || 1,
+                    lightSpread: options.lightSpread || 1,
+                    rayLength: options.rayLength || 2,
+                    pulsating: options.pulsating || false,
+                    fadeDistance: options.fadeDistance || 1.0,
+                    saturation: options.saturation || 1.0,
+                    followMouse: options.followMouse || true,
+                    mouseInfluence: options.mouseInfluence || 0.1,
+                    noiseAmount: options.noiseAmount || 0.0,
+                    distortion: options.distortion || 0.0
+                };
+                
+                this.mousePos = { x: 0.5, y: 0.5 };
+                this.smoothMousePos = { x: 0.5, y: 0.5 };
+                this.animationId = null;
+                
+                this.init();
+            }
+            
+            hexToRgb(hex) {
+                const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                return match ? [
+                    parseInt(match[1], 16) / 255,
+                    parseInt(match[2], 16) / 255,
+                    parseInt(match[3], 16) / 255
+                ] : [1, 1, 1];
+            }
+            
+            getAnchorAndDir(origin, w, h) {
+                const outside = 0.2;
+                switch (origin) {
+                    case 'top-left':
+                        return { anchor: [0, -outside * h], dir: [0, 1] };
+                    case 'top-right':
+                        return { anchor: [w, -outside * h], dir: [0, 1] };
+                    case 'left':
+                        return { anchor: [-outside * w, 0.5 * h], dir: [1, 0] };
+                    case 'right':
+                        return { anchor: [(1 + outside) * w, 0.5 * h], dir: [-1, 0] };
+                    case 'bottom-left':
+                        return { anchor: [0, (1 + outside) * h], dir: [0, -1] };
+                    case 'bottom-center':
+                        return { anchor: [0.5 * w, (1 + outside) * h], dir: [0, -1] };
+                    case 'bottom-right':
+                        return { anchor: [w, (1 + outside) * h], dir: [0, -1] };
+                    default: // "top-center"
+                        return { anchor: [0.5 * w, -outside * h], dir: [0, 1] };
+                }
+            }
+            
+            init() {
+                try {
+                    this.renderer = new Renderer({ 
+                        dpr: Math.min(window.devicePixelRatio, 2), 
+                        alpha: true 
+                    });
+                    
+                    const gl = this.renderer.gl;
+                    gl.canvas.style.width = '100%';
+                    gl.canvas.style.height = '100%';
+                    
+                    this.container.appendChild(gl.canvas);
+                    
+                    const vertexShader = `
+                        attribute vec2 position;
+                        varying vec2 vUv;
+                        void main() {
+                            vUv = position * 0.5 + 0.5;
+                            gl_Position = vec4(position, 0.0, 1.0);
+                        }
+                    `;
+                    
+                    const fragmentShader = `
+                        precision highp float;
+                        uniform float iTime;
+                        uniform vec2  iResolution;
+                        uniform vec2  rayPos;
+                        uniform vec2  rayDir;
+                        uniform vec3  raysColor;
+                        uniform float raysSpeed;
+                        uniform float lightSpread;
+                        uniform float rayLength;
+                        uniform float pulsating;
+                        uniform float fadeDistance;
+                        uniform float saturation;
+                        uniform vec2  mousePos;
+                        uniform float mouseInfluence;
+                        uniform float noiseAmount;
+                        uniform float distortion;
+                        varying vec2 vUv;
+
+                        float noise(vec2 st) {
+                            return fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453123);
+                        }
+
+                        float rayStrength(vec2 raySource, vec2 rayRefDirection, vec2 coord,
+                                          float seedA, float seedB, float speed) {
+                            vec2 sourceToCoord = coord - raySource;
+                            vec2 dirNorm = normalize(sourceToCoord);
+                            float cosAngle = dot(dirNorm, rayRefDirection);
+                            float distortedAngle = cosAngle + distortion * sin(iTime * 2.0 + length(sourceToCoord) * 0.01) * 0.2;
+                            float spreadFactor = pow(max(distortedAngle, 0.0), 1.0 / max(lightSpread, 0.001));
+                            float distance = length(sourceToCoord);
+                            float maxDistance = iResolution.x * rayLength;
+                            float lengthFalloff = clamp((maxDistance - distance) / maxDistance, 0.0, 1.0);
+                            float fadeFalloff = clamp((iResolution.x * fadeDistance - distance) / (iResolution.x * fadeDistance), 0.5, 1.0);
+                            float pulse = pulsating > 0.5 ? (0.8 + 0.2 * sin(iTime * speed * 3.0)) : 1.0;
+                            float baseStrength = clamp(
+                                (0.45 + 0.15 * sin(distortedAngle * seedA + iTime * speed)) +
+                                (0.3 + 0.2 * cos(-distortedAngle * seedB + iTime * speed)),
+                                0.0, 1.0
+                            );
+                            return baseStrength * lengthFalloff * fadeFalloff * spreadFactor * pulse;
+                        }
+
+                        void main() {
+                            vec2 coord = vec2(gl_FragCoord.x, iResolution.y - gl_FragCoord.y);
+                            vec2 finalRayDir = rayDir;
+                            if (mouseInfluence > 0.0) {
+                                vec2 mouseScreenPos = mousePos * iResolution.xy;
+                                vec2 mouseDirection = normalize(mouseScreenPos - rayPos);
+                                finalRayDir = normalize(mix(rayDir, mouseDirection, mouseInfluence));
+                            }
+                            vec4 rays1 = vec4(1.0) * rayStrength(rayPos, finalRayDir, coord, 36.2214, 21.11349, 1.5 * raysSpeed);
+                            vec4 rays2 = vec4(1.0) * rayStrength(rayPos, finalRayDir, coord, 22.3991, 18.0234, 1.1 * raysSpeed);
+                            vec4 fragColor = rays1 * 0.5 + rays2 * 0.4;
+                            
+                            if (noiseAmount > 0.0) {
+                                float n = noise(coord * 0.01 + iTime * 0.1);
+                                fragColor.rgb *= (1.0 - noiseAmount + noiseAmount * n);
+                            }
+                            
+                            float brightness = 1.0 - (coord.y / iResolution.y);
+                            fragColor.x *= 0.1 + brightness * 0.8;
+                            fragColor.y *= 0.3 + brightness * 0.6;
+                            fragColor.z *= 0.5 + brightness * 0.5;
+                            
+                            if (saturation != 1.0) {
+                                float gray = dot(fragColor.rgb, vec3(0.299, 0.587, 0.114));
+                                fragColor.rgb = mix(vec3(gray), fragColor.rgb, saturation);
+                            }
+                            
+                            fragColor.rgb *= raysColor;
+                            gl_FragColor = fragColor;
+                        }
+                    `;
+                    
+                    this.uniforms = {
+                        iTime: { value: 0 },
+                        iResolution: { value: [1, 1] },
+                        rayPos: { value: [0, 0] },
+                        rayDir: { value: [0, 1] },
+                        raysColor: { value: this.hexToRgb(this.options.raysColor) },
+                        raysSpeed: { value: this.options.raysSpeed },
+                        lightSpread: { value: this.options.lightSpread },
+                        rayLength: { value: this.options.rayLength },
+                        pulsating: { value: this.options.pulsating ? 1.0 : 0.0 },
+                        fadeDistance: { value: this.options.fadeDistance },
+                        saturation: { value: this.options.saturation },
+                        mousePos: { value: [0.5, 0.5] },
+                        mouseInfluence: { value: this.options.mouseInfluence },
+                        noiseAmount: { value: this.options.noiseAmount },
+                        distortion: { value: this.options.distortion }
+                    };
+                    
+                    this.geometry = new Triangle(gl);
+                    this.program = new Program(gl, {
+                        vertex: vertexShader,
+                        fragment: fragmentShader,
+                        uniforms: this.uniforms
+                    });
+                    
+                    this.mesh = new Mesh(gl, { geometry: this.geometry, program: this.program });
+                    
+                    this.setupEventListeners();
+                    this.updateSize();
+                    this.startRenderLoop();
+                    
+                } catch (error) {
+                    console.error('LightRays initialization failed:', error);
+                }
+            }
+            
+            setupEventListeners() {
+                window.addEventListener('resize', () => this.updateSize());
+                
+                if (this.options.followMouse) {
+                    window.addEventListener('mousemove', (e) => {
+                        const rect = this.container.getBoundingClientRect();
+                        this.mousePos.x = (e.clientX - rect.left) / rect.width;
+                        this.mousePos.y = (e.clientY - rect.top) / rect.height;
+                    });
+                }
+            }
+            
+            updateSize() {
+                const { clientWidth, clientHeight } = this.container;
+                this.renderer.setSize(clientWidth, clientHeight);
+                
+                const w = clientWidth * this.renderer.dpr;
+                const h = clientHeight * this.renderer.dpr;
+                
+                this.uniforms.iResolution.value = [w, h];
+                
+                const { anchor, dir } = this.getAnchorAndDir(this.options.raysOrigin, w, h);
+                this.uniforms.rayPos.value = anchor;
+                this.uniforms.rayDir.value = dir;
+            }
+            
+            startRenderLoop() {
+                const render = (time) => {
+                    this.uniforms.iTime.value = time * 0.001;
+                    
+                    if (this.options.followMouse && this.options.mouseInfluence > 0.0) {
+                        const smoothing = 0.92;
+                        this.smoothMousePos.x = this.smoothMousePos.x * smoothing + this.mousePos.x * (1 - smoothing);
+                        this.smoothMousePos.y = this.smoothMousePos.y * smoothing + this.mousePos.y * (1 - smoothing);
+                        this.uniforms.mousePos.value = [this.smoothMousePos.x, this.smoothMousePos.y];
+                    }
+                    
+                    try {
+                        this.renderer.render({ scene: this.mesh });
+                        this.animationId = requestAnimationFrame(render);
+                    } catch (error) {
+                        console.warn('Render error:', error);
+                    }
+                };
+                
+                this.animationId = requestAnimationFrame(render);
+            }
+            
+            destroy() {
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                }
+                
+                if (this.renderer && this.renderer.canvas.parentNode) {
+                    this.renderer.canvas.parentNode.removeChild(this.renderer.canvas);
+                }
+            }
+            
+            updateTheme(theme) {
+                const color = theme === 'light' ? '#7c3aed' : '#9370db';
+                this.uniforms.raysColor.value = this.hexToRgb(color);
+            }
+        }
+
+        // ============================================
+        // CHROMA GRID COMPONENT
+        // ============================================
+        
+        class ChromaGrid {
+            constructor(container, options = {}) {
+                this.container = container;
+                this.options = {
+                    radius: options.radius || 300,
+                    columns: options.columns || 3,
+                    rows: options.rows || 2,
+                    damping: options.damping || 0.45,
+                    fadeOut: options.fadeOut || 0.6,
+                    ease: options.ease || 'power3.out',
+                    items: options.items || this.getDefaultCandidates()
+                };
+                
+                this.pos = { x: 0, y: 0 };
+                this.setX = null;
+                this.setY = null;
+                this.fadeRef = null;
+                
+                this.init();
+            }
+            
+            getDefaultCandidates() {
+                return [
+                    {
+                        image: 'https://i.pravatar.cc/300?img=8',
+                        title: 'Alex Rivera',
+                        subtitle: 'Full Stack Developer',
+                        handle: '@alexrivera',
+                        location: 'San Francisco, CA',
+                        borderColor: '#4F46E5',
+                        gradient: 'linear-gradient(145deg, #4F46E5, rgba(79, 70, 229, 0.1))',
+                        url: 'https://github.com/'
+                    },
+                    {
+                        image: 'https://i.pravatar.cc/300?img=11',
+                        title: 'Jordan Chen',
+                        subtitle: 'DevOps Engineer',
+                        handle: '@jordanchen',
+                        location: 'Seattle, WA',
+                        borderColor: '#10B981',
+                        gradient: 'linear-gradient(210deg, #10B981, rgba(16, 185, 129, 0.1))',
+                        url: 'https://linkedin.com/in/'
+                    },
+                    {
+                        image: 'https://i.pravatar.cc/300?img=3',
+                        title: 'Morgan Blake',
+                        subtitle: 'UI/UX Designer',
+                        handle: '@morganblake',
+                        location: 'Austin, TX',
+                        borderColor: '#F59E0B',
+                        gradient: 'linear-gradient(165deg, #F59E0B, rgba(245, 158, 11, 0.1))',
+                        url: 'https://dribbble.com/'
+                    },
+                    {
+                        image: 'https://i.pravatar.cc/300?img=16',
+                        title: 'Casey Park',
+                        subtitle: 'Data Scientist',
+                        handle: '@caseypark',
+                        location: 'New York, NY',
+                        borderColor: '#EF4444',
+                        gradient: 'linear-gradient(195deg, #EF4444, rgba(239, 68, 68, 0.1))',
+                        url: 'https://kaggle.com/'
+                    },
+                    {
+                        image: 'https://i.pravatar.cc/300?img=25',
+                        title: 'Sam Kim',
+                        subtitle: 'Mobile Developer',
+                        handle: '@thesamkim',
+                        location: 'Los Angeles, CA',
+                        borderColor: '#8B5CF6',
+                        gradient: 'linear-gradient(225deg, #8B5CF6, rgba(139, 92, 246, 0.1))',
+                        url: 'https://github.com/'
+                    },
+                    {
+                        image: 'https://i.pravatar.cc/300?img=60',
+                        title: 'Tyler Rodriguez',
+                        subtitle: 'Cloud Architect',
+                        handle: '@tylerrod',
+                        location: 'Miami, FL',
+                        borderColor: '#06B6D4',
+                        gradient: 'linear-gradient(135deg, #06B6D4, rgba(6, 182, 212, 0.1))',
+                        url: 'https://aws.amazon.com/'
+                    }
+                ];
+            }
+            
+            init() {
+                this.createElement();
+                this.setupEventListeners();
+                this.setupGSAP();
+            }
+            
+            createElement() {
+                this.container.innerHTML = `
+                    <div class="chroma-grid" style="
+                        --r: ${this.options.radius}px;
+                        --cols: ${this.options.columns};
+                        --rows: ${this.options.rows};
+                    ">
+                        ${this.options.items.map((candidate, index) => `
+                            <article class="chroma-card" style="
+                                --card-border: ${candidate.borderColor || 'transparent'};
+                                --card-gradient: ${candidate.gradient || 'transparent'};
+                            " data-url="${candidate.url || ''}" data-index="${index}">
+                                <div class="chroma-img-wrapper">
+                                    <img src="${candidate.image}" alt="${candidate.title}" loading="lazy">
+                                </div>
+                                <footer class="chroma-info">
+                                    <h3 class="name">${candidate.title}</h3>
+                                    ${candidate.handle ? `<span class="handle">${candidate.handle}</span>` : ''}
+                                    <p class="role">${candidate.subtitle}</p>
+                                    ${candidate.location ? `<span class="location"><i class="fas fa-map-marker-alt"></i> ${candidate.location}</span>` : ''}
+                                </footer>
+                            </article>
+                        `).join('')}
+                        <div class="chroma-overlay"></div>
+                        <div class="chroma-fade"></div>
+                    </div>
+                `;
+                
+                this.root = this.container.querySelector('.chroma-grid');
+                this.fade = this.container.querySelector('.chroma-fade');
+                this.fadeRef = this.fade;
+            }
+            
+            setupGSAP() {
+                if (!this.root) return;
+                
+                this.setX = gsap.quickSetter(this.root, '--x', 'px');
+                this.setY = gsap.quickSetter(this.root, '--y', 'px');
+                
+                const { width, height } = this.root.getBoundingClientRect();
+                this.pos = { x: width / 2, y: height / 2 };
+                
+                this.setX(this.pos.x);
+                this.setY(this.pos.y);
+            }
+            
+            setupEventListeners() {
+                if (!this.root) return;
+                
+                this.root.addEventListener('pointermove', (e) => this.handleMove(e));
+                this.root.addEventListener('pointerleave', () => this.handleLeave());
+                
+                // Card interactions
+                const cards = this.root.querySelectorAll('.chroma-card');
+                cards.forEach(card => {
+                    card.addEventListener('mousemove', (e) => this.handleCardMove(e));
+                    card.addEventListener('click', (e) => this.handleCardClick(e));
+                });
+            }
+            
+            moveTo(x, y) {
+                gsap.to(this.pos, {
+                    x,
+                    y,
+                    duration: this.options.damping,
+                    ease: this.options.ease,
+                    onUpdate: () => {
+                        if (this.setX) this.setX(this.pos.x);
+                        if (this.setY) this.setY(this.pos.y);
+                    },
+                    overwrite: true
+                });
+            }
+            
+            handleMove(e) {
+                const rect = this.root.getBoundingClientRect();
+                this.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+                gsap.to(this.fadeRef, { opacity: 0, duration: 0.25, overwrite: true });
+            }
+            
+            handleLeave() {
+                gsap.to(this.fadeRef, {
+                    opacity: 1,
+                    duration: this.options.fadeOut,
+                    overwrite: true
+                });
+            }
+            
+            handleCardMove(e) {
+                const card = e.currentTarget;
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            }
+            
+            handleCardClick(e) {
+                const card = e.currentTarget;
+                const url = card.dataset.url;
+                const index = parseInt(card.dataset.index);
+                const candidate = this.options.items[index];
+                
+                if (url) {
+                    showToast(`Opening ${candidate.title}'s profile...`);
+                    setTimeout(() => {
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                    }, 500);
+                } else {
+                    showToast(`${candidate.title} - ${candidate.subtitle}`);
+                }
+            }
+            
+            destroy() {
+                if (this.root) {
+                    this.root.removeEventListener('pointermove', this.handleMove);
+                    this.root.removeEventListener('pointerleave', this.handleLeave);
+                }
+            }
+        }
+
+        // ============================================
+        // TILTED CARD COMPONENT
+        // ============================================
+        
+        class TiltedCard {
+            constructor(element, options = {}) {
+                this.element = element;
+                this.options = {
+                    scaleOnHover: options.scaleOnHover || 1.05,
+                    rotateAmplitude: options.rotateAmplitude || 14,
+                    showTooltip: options.showTooltip !== false
+                };
+                
+                this.mouse = { x: 0, y: 0 };
+                this.rotateX = { current: 0, target: 0 };
+                this.rotateY = { current: 0, target: 0 };
+                this.scale = { current: 1, target: 1 };
+                this.captionRotate = { current: 0, target: 0 };
+                this.captionOpacity = { current: 0, target: 0 };
+                
+                this.lastY = 0;
+                this.isHovering = false;
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupElements();
+                this.bindEvents();
+                this.startRenderLoop();
+            }
+            
+            setupElements() {
+                this.inner = this.element.querySelector('.tilted-card-inner');
+                this.card = this.element.querySelector('.tilted-job-card');
+                this.overlay = this.element.querySelector('.tilted-card-overlay');
+                this.caption = this.element.querySelector('.tilted-card-caption');
+            }
+            
+            bindEvents() {
+                this.element.addEventListener('mousemove', (e) => this.handleMouse(e));
+                this.element.addEventListener('mouseenter', () => this.handleMouseEnter());
+                this.element.addEventListener('mouseleave', () => this.handleMouseLeave());
+            }
+            
+            handleMouse(e) {
+                if (!this.element) return;
+                
+                const rect = this.element.getBoundingClientRect();
+                const offsetX = e.clientX - rect.left - rect.width / 2;
+                const offsetY = e.clientY - rect.top - rect.height / 2;
+                
+                this.rotateX.target = (offsetY / (rect.height / 2)) * -this.options.rotateAmplitude;
+                this.rotateY.target = (offsetX / (rect.width / 2)) * this.options.rotateAmplitude;
+                
+                this.mouse.x = e.clientX - rect.left;
+                this.mouse.y = e.clientY - rect.top;
+                
+                if (this.options.showTooltip && this.caption) {
+                    const velocityY = offsetY - this.lastY;
+                    this.captionRotate.target = -velocityY * 0.6;
+                    this.lastY = offsetY;
+                }
+            }
+            
+            handleMouseEnter() {
+                this.isHovering = true;
+                this.scale.target = this.options.scaleOnHover;
+                this.captionOpacity.target = 1;
+            }
+            
+            handleMouseLeave() {
+                this.isHovering = false;
+                this.scale.target = 1;
+                this.rotateX.target = 0;
+                this.rotateY.target = 0;
+                this.captionRotate.target = 0;
+                this.captionOpacity.target = 0;
+            }
+            
+            lerp(start, end, factor) {
+                return start + (end - start) * factor;
+            }
+            
+            updateValues() {
+                const damping = 0.1;
+                
+                this.rotateX.current = this.lerp(this.rotateX.current, this.rotateX.target, damping);
+                this.rotateY.current = this.lerp(this.rotateY.current, this.rotateY.target, damping);
+                this.scale.current = this.lerp(this.scale.current, this.scale.target, damping);
+                this.captionRotate.current = this.lerp(this.captionRotate.current, this.captionRotate.target, 0.15);
+                                this.captionOpacity.current = this.lerp(this.captionOpacity.current, this.captionOpacity.target, 0.1);
+            }
+            
+            applyTransforms() {
+                if (this.inner) {
+                    this.inner.style.transform = `
+                        perspective(800px)
+                        rotateX(${this.rotateX.current}deg)
+                        rotateY(${this.rotateY.current}deg)
+                        scale3d(${this.scale.current}, ${this.scale.current}, 1)
+                    `;
+                }
+                
+                if (this.caption && this.options.showTooltip) {
+                    this.caption.style.transform = `
+                        translate(${this.mouse.x}px, ${this.mouse.y}px)
+                        rotate(${this.captionRotate.current}deg)
+                    `;
+                    this.caption.style.opacity = this.captionOpacity.current;
+                }
+            }
+            
+            startRenderLoop() {
+                const animate = () => {
+                    this.updateValues();
+                    this.applyTransforms();
+                    requestAnimationFrame(animate);
+                };
+                animate();
+            }
+            
+            destroy() {
+                if (this.element) {
+                    this.element.removeEventListener('mousemove', this.handleMouse);
+                    this.element.removeEventListener('mouseenter', this.handleMouseEnter);
+                    this.element.removeEventListener('mouseleave', this.handleMouseLeave);
+                }
+            }
+        }
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+        
+        function scrollToSection(sectionId) {
+            const element = document.getElementById(sectionId);
+            if (element && !element.classList.contains('hidden')) {
+                element.scrollIntoView({ 
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function darkenColor(hex, percent) {
+            let color = hex.startsWith('#') ? hex.slice(1) : hex;
+            if (color.length === 3) {
+                color = color.split('').map(c => c + c).join('');
+            }
+            const num = parseInt(color, 16);
+            let r = (num >> 16) & 0xff;
+            let g = (num >> 8) & 0xff;
+            let b = num & 0xff;
+            r = Math.max(0, Math.min(255, Math.floor(r * (1 - percent))));
+            g = Math.max(0, Math.min(255, Math.floor(g * (1 - percent))));
+            b = Math.max(0, Math.min(255, Math.floor(b * (1 - percent))));
+            return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+        }
+
+        // ============================================
+        // AUTHENTICATION SYSTEM
+        // ============================================
+        
+        class AuthSystem {
+            constructor() {
+                this.currentMode = 'signin'; // 'signin' or 'signup'
+                this.selectedRole = 'jobseeker';
+                this.init();
+            }
+            
+            init() {
+                this.bindEvents();
+                this.setupRoleSelector();
+            }
+            
+            bindEvents() {
+                // Auth triggers
+                document.getElementById('signInTrigger').addEventListener('click', () => {
+                    this.openAuth('signin');
+                });
+                
+                document.getElementById('signUpTrigger').addEventListener('click', () => {
+                    this.openAuth('signup');
+                });
+                
+                // Auth close
+                document.getElementById('authClose').addEventListener('click', () => {
+                    this.closeAuth();
+                });
+                
+                // Auth switch
+                document.getElementById('authSwitchBtn').addEventListener('click', () => {
+                    this.switchMode();
+                });
+                
+                // Auth form
+                document.getElementById('authForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleSubmit();
+                });
+                
+                // Social auth
+                document.querySelectorAll('.social-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        showToast('Social authentication coming soon!');
+                    });
+                });
+                
+                // Close on overlay click
+                document.getElementById('authOverlay').addEventListener('click', (e) => {
+                    if (e.target === e.currentTarget) {
+                        this.closeAuth();
+                    }
+                });
+            }
+            
+            setupRoleSelector() {
+                const jobSeekerOption = document.getElementById('jobSeekerOption');
+                const employerOption = document.getElementById('employerOption');
+                
+                jobSeekerOption.addEventListener('click', () => {
+                    this.selectedRole = 'jobseeker';
+                    this.updateRoleSelection();
+                });
+                
+                employerOption.addEventListener('click', () => {
+                    this.selectedRole = 'employer';
+                    this.updateRoleSelection();
+                });
+            }
+            
+            updateRoleSelection() {
+                const jobSeekerOption = document.getElementById('jobSeekerOption');
+                const employerOption = document.getElementById('employerOption');
+                
+                jobSeekerOption.classList.toggle('selected', this.selectedRole === 'jobseeker');
+                employerOption.classList.toggle('selected', this.selectedRole === 'employer');
+                
+                // Update radio button
+                document.querySelector(`input[value="${this.selectedRole}"]`).checked = true;
+            }
+            
+            openAuth(mode) {
+                this.currentMode = mode;
+                this.updateUI();
+                
+                const overlay = document.getElementById('authOverlay');
+                overlay.style.display = 'flex';
+                setTimeout(() => overlay.classList.add('active'), 10);
+            }
+            
+            closeAuth() {
+                const overlay = document.getElementById('authOverlay');
+                overlay.classList.remove('active');
+                setTimeout(() => overlay.style.display = 'none', 500);
+            }
+            
+            switchMode() {
+                this.currentMode = this.currentMode === 'signin' ? 'signup' : 'signin';
+                this.updateUI();
+            }
+            
+            updateUI() {
+                const isSignUp = this.currentMode === 'signup';
+                
+                // Update titles
+                document.getElementById('authTitle').textContent = isSignUp ? 'Create Account' : 'Welcome Back';
+                document.getElementById('authSubtitle').textContent = isSignUp ? 'Join our community today' : 'Sign in to your account';
+                
+                // Update button
+                document.getElementById('authSubmitBtn').textContent = isSignUp ? 'Create Account' : 'Sign In';
+                
+                // Update switch text
+                document.getElementById('authSwitchText').textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
+                document.getElementById('authSwitchBtn').textContent = isSignUp ? 'Sign In' : 'Sign Up';
+                
+                // Show/hide additional fields
+                const nameGroup = document.getElementById('nameGroup');
+                const confirmPasswordGroup = document.getElementById('confirmPasswordGroup');
+                const roleSelector = document.getElementById('roleSelector');
+                
+                if (isSignUp) {
+                    nameGroup.style.display = 'block';
+                    confirmPasswordGroup.style.display = 'block';
+                    roleSelector.style.display = 'flex';
+                    this.updateRoleSelection();
+                } else {
+                    nameGroup.style.display = 'none';
+                    confirmPasswordGroup.style.display = 'none';
+                    roleSelector.style.display = 'none';
+                }
+            }
+            
+            async handleSubmit() {
+                const email = document.getElementById('emailInput').value;
+                const password = document.getElementById('passwordInput').value;
+                const name = document.getElementById('nameInput').value;
+                const confirmPassword = document.getElementById('confirmPasswordInput').value;
+                
+                if (!email || !password) {
+                    showToast('Please fill in all required fields');
+                    return;
+                }
+                
+                if (this.currentMode === 'signup') {
+                    if (!name) {
+                        showToast('Please enter your full name');
+                        return;
+                    }
+                    
+                    if (password !== confirmPassword) {
+                        showToast('Passwords do not match');
+                        return;
+                    }
+                    
+                    // Register user
+                    try {
+                        const response = await fetch(API_BASE_URL + '/api/register', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                name: name,
+                                email: email,
+                                password: password,
+                                role: this.selectedRole
+                            })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (response.ok) {
+                            window.userManager.setUser(data.user);
+                            showToast(`Account created successfully! Welcome ${this.selectedRole === 'jobseeker' ? 'job seeker' : 'employer'}!`);
+                            this.closeAuth();
+                            
+                            // Clear form
+                            document.getElementById('authForm').reset();
+                            this.selectedRole = 'jobseeker';
+                            this.updateRoleSelection();
+                        } else {
+                            showToast(data.error || 'Registration failed');
+                        }
+                    } catch (error) {
+                        console.error('Registration error:', error);
+                        showToast('Registration failed. API might be unavailable. Please try again later.');
+                    }
+                } else {
+                    // Login user
+                    try {
+                        const response = await fetch(API_BASE_URL + '/api/login', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                email: email,
+                                password: password
+                            })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (response.ok) {
+                            window.userManager.setUser(data.user);
+                            showToast('Welcome back! You have been signed in.');
+                            this.closeAuth();
+                            
+                            // Clear form
+                            document.getElementById('authForm').reset();
+                        } else {
+                            showToast(data.error || 'Login failed');
+                        }
+                    } catch (error) {
+                        console.error('Login error:', error);
+                        showToast('Login failed. API might be unavailable. Please try again later.');
+                    }
+                }
+            }
+        }
+
+        // ============================================
+        // FOLDER COMPONENT
+        // ============================================
+        
+        class Folder {
+            constructor(options) {
+                this.color = options.color || '#5227FF';
+                this.size = options.size || 1;
+                this.items = options.items || [];
+                this.category = options.category || '';
+                this.jobCount = options.jobCount || 0;
+                this.isOpen = false;
+                this.paperOffsets = Array.from({ length: 3 }, () => ({ x: 0, y: 0 }));
+                
+                this.createElement();
+            }
+
+            createElement() {
+                const maxItems = 3;
+                const papers = this.items.slice(0, maxItems);
+                while (papers.length < maxItems) {
+                    papers.push(null);
+                }
+
+                const folderBackColor = darkenColor(this.color, 0.08);
+                const paper1 = darkenColor('#ffffff', 0.1);
+                const paper2 = darkenColor('#ffffff', 0.05);
+                const paper3 = '#ffffff';
+
+                this.container = document.createElement('div');
+                this.container.className = 'category-item';
+                this.container.innerHTML = `
+                    <div class="folder-wrapper" style="transform: scale(${this.size})">
+                        <div class="folder" style="--folder-color: ${this.color}; --folder-back-color: ${folderBackColor};">
+                            <div class="folder__back" style="background: ${folderBackColor};">
+                                ${papers.map((item, i) => `
+                                    <div class="paper paper-${i + 1}" style="background: ${i === 0 ? paper1 : i === 1 ? paper2 : paper3}">
+                                        ${item ? item.title.substring(0, 15) + '...' || '' : ''}
+                                    </div>
+                                `).join('')}
+                                <div class="folder__front" style="background: ${this.color}"></div>
+                                <div class="folder__front right" style="background: ${this.color}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <h3 class="category-title">${this.category}</h3>
+                    <p class="category-count">${this.jobCount} jobs available</p>
+                    <p class="category-description">Explore ${this.category.toLowerCase()} opportunities</p>
+                `;
+
+                this.folderElement = this.container.querySelector('.folder');
+                this.papers = Array.from(this.container.querySelectorAll('.paper'));
+
+                this.bindEvents();
+
+                return this.container;
+            }
+
+            bindEvents() {
+                this.container.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.toggle();
+                    
+                    // Only navigate if user can see jobs section
+                    if (window.jobPortal && !document.getElementById('jobs').classList.contains('hidden')) {
+                        window.jobPortal.filterByCategory(this.category.toLowerCase());
+                        
+                        // Close menu if open
+                        if (window.staggeredMenu && window.staggeredMenu.isOpen) {
+                            window.staggeredMenu.toggleMenu();
+                        }
+                        
+                        // Scroll to jobs section
+                        setTimeout(() => {
+                            scrollToSection('jobs');
+                        }, 300);
+                    } else {
+                        showToast(`${this.category} category - Sign in as a job seeker to browse jobs!`);
+                    }
+                });
+
+                this.papers.forEach((paper, index) => {
+                    if (paper) {
+                        paper.addEventListener('mousemove', (e) => this.handlePaperMouseMove(e, index));
+                        paper.addEventListener('mouseleave', (e) => this.handlePaperMouseLeave(e, index));
+                    }
+                });
+            }
+
+            handlePaperMouseMove(e, index) {
+                if (!this.isOpen) return;
+
+                const rect = e.currentTarget.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const offsetX = (e.clientX - centerX) * 0.15;
+                const offsetY = (e.clientY - centerY) * 0.15;
+
+                this.paperOffsets[index] = { x: offsetX, y: offsetY };
+                
+                if (this.papers[index]) {
+                    this.papers[index].style.setProperty('--magnet-x', `${offsetX}px`);
+                    this.papers[index].style.setProperty('--magnet-y', `${offsetY}px`);
+                    this.papers[index].style.transform += ` translate(var(--magnet-x, 0), var(--magnet-y, 0))`;
+                }
+            }
+
+            handlePaperMouseLeave(e, index) {
+                this.paperOffsets[index] = { x: 0, y: 0 };
+                
+                if (this.papers[index]) {
+                    this.papers[index].style.setProperty('--magnet-x', '0px');
+                    this.papers[index].style.setProperty('--magnet-y', '0px');
+                }
+            }
+
+            toggle() {
+                this.isOpen = !this.isOpen;
+                this.folderElement.classList.toggle('open', this.isOpen);
+                
+                if (!this.isOpen) {
+                    this.paperOffsets = Array.from({ length: 3 }, () => ({ x: 0, y: 0 }));
+                    this.papers.forEach(paper => {
+                        if (paper) {
+                            paper.style.setProperty('--magnet-x', '0px');
+                            paper.style.setProperty('--magnet-y', '0px');
+                        }
+                    });
+                }
+            }
+        }
+
+        // ============================================
+        // STAGGERED MENU
+        // ============================================
+        
+        class StaggeredMenu {
+            constructor() {
+                this.isOpen = false;
+                this.isBusy = false;
+                this.currentTheme = localStorage.getItem('theme') || 'dark';
+                
+                this.elements = {
+                    wrapper: document.getElementById('staggeredMenu'),
+                    toggle: document.getElementById('menuToggle'),
+                    panel: document.getElementById('menuPanel'),
+                    prelayers: document.querySelector('.sm-prelayers'),
+                    icon: document.getElementById('menuIcon'),
+                    iconLineH: document.getElementById('iconLineH'),
+                    iconLineV: document.getElementById('iconLineV'),
+                    toggleText: document.getElementById('toggleText'),
+                    themeToggle: document.getElementById('themeToggleMenu'),
+                    themeText: document.getElementById('themeText')
+                };
+                
+                this.init();
+            }
+
+            init() {
+                this.setupInitialStates();
+                this.bindEvents();
+                this.updateThemeUI();
+            }
+
+            setupInitialStates() {
+                const { panel, prelayers, icon, iconLineH, iconLineV, toggleText } = this.elements;
+                
+                gsap.set([panel, ...Array.from(prelayers.children)], { xPercent: 100 });
+                gsap.set(iconLineH, { rotation: 0, transformOrigin: '50% 50%' });
+                gsap.set(iconLineV, { rotation: 90, transformOrigin: '50% 50%' });
+                gsap.set(icon, { rotation: 0, transformOrigin: '50% 50%' });
+                gsap.set(toggleText, { yPercent: 0 });
+                
+                const itemLabels = Array.from(panel.querySelectorAll('.sm-panel-itemLabel'));
+                const numberItems = Array.from(panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item'));
+                const socialTitle = panel.querySelector('.sm-socials-title');
+                const socialLinks = Array.from(panel.querySelectorAll('.sm-socials-link'));
+                
+                gsap.set(itemLabels, { yPercent: 140, rotation: 10 });
+                gsap.set(numberItems, { '--sm-num-opacity': 0 });
+                if (socialTitle) gsap.set(socialTitle, { opacity: 0 });
+                gsap.set(socialLinks, { y: 25, opacity: 0 });
+            }
+
+            bindEvents() {
+                this.elements.toggle.addEventListener('click', () => this.toggleMenu());
+                this.elements.themeToggle.addEventListener('click', () => this.toggleTheme());
+                
+                document.querySelectorAll('[data-scroll-to]').forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const target = link.dataset.scrollTo;
+                        scrollToSection(target);
+                        if (this.isOpen) {
+                            this.toggleMenu();
+                        }
+                    });
+                });
+            }
+
+            toggleMenu() {
+                if (this.isBusy) return;
+                
+                this.isOpen = !this.isOpen;
+                this.isBusy = true;
+                
+                if (this.isOpen) {
+                    this.playOpenAnimation();
+                } else {
+                    this.playCloseAnimation();
+                }
+                
+                this.animateIcon(this.isOpen);
+                this.animateText(this.isOpen);
+            }
+
+            playOpenAnimation() {
+                const { panel, prelayers } = this.elements;
+                const layers = Array.from(prelayers.children);
+                
+                const tl = gsap.timeline({
+                    onComplete: () => { this.isBusy = false; }
+                });
+
+                layers.forEach((layer, i) => {
+                    tl.to(layer, {
+                        xPercent: 0,
+                        duration: 0.5,
+                        ease: 'power4.out'
+                    }, i * 0.07);
+                });
+
+                const lastTime = layers.length ? (layers.length - 1) * 0.07 : 0;
+                const panelTime = lastTime + 0.08;
+                
+                tl.to(panel, {
+                    xPercent: 0,
+                    duration: 0.65,
+                    ease: 'power4.out'
+                }, panelTime);
+
+                const itemLabels = Array.from(panel.querySelectorAll('.sm-panel-itemLabel'));
+                const numberItems = Array.from(panel.querySelectorAll('.sm-panel-list[data-numbering] .sm-panel-item'));
+                const socialTitle = panel.querySelector('.sm-socials-title');
+                const socialLinks = Array.from(panel.querySelectorAll('.sm-socials-link'));
+
+                if (itemLabels.length) {
+                    const itemsStart = panelTime + 0.65 * 0.15;
+                    
+                    tl.to(itemLabels, {
+                        yPercent: 0,
+                        rotation: 0,
+                        duration: 1,
+                        ease: 'power4.out',
+                        stagger: 0.1
+                    }, itemsStart);
+
+                    if (numberItems.length) {
+                        tl.to(numberItems, {
+                            '--sm-num-opacity': 1,
+                            duration: 0.6,
+                            ease: 'power2.out',
+                            stagger: 0.08
+                        }, itemsStart + 0.1);
+                    }
+                }
+
+                if (socialTitle || socialLinks.length) {
+                    const socialsStart = panelTime + 0.65 * 0.4;
+                    
+                    if (socialTitle) {
+                        tl.to(socialTitle, {
+                            opacity: 1,
+                            duration: 0.5,
+                            ease: 'power2.out'
+                        }, socialsStart);
+                    }
+
+                    if (socialLinks.length) {
+                        tl.to(socialLinks, {
+                            y: 0,
+                            opacity: 1,
+                            duration: 0.55,
+                            ease: 'power3.out',
+                            stagger: 0.08
+                        }, socialsStart + 0.04);
+                    }
+                }
+            }
+
+            playCloseAnimation() {
+                const { panel, prelayers } = this.elements;
+                const layers = Array.from(prelayers.children);
+                const all = [...layers, panel];
+
+                gsap.to(all, {
+                    xPercent: 100,
+                    duration: 0.32,
+                    ease: 'power3.in',
+                    onComplete: () => {
+                        this.setupInitialStates();
+                        this.isBusy = false;
+                    }
+                });
+            }
+
+            animateIcon(isOpening) {
+                const { icon } = this.elements;
+                
+                gsap.to(icon, {
+                    rotation: isOpening ? 225 : 0,
+                    duration: isOpening ? 0.8 : 0.35,
+                    ease: isOpening ? 'power4.out' : 'power3.inOut'
+                });
+            }
+
+            animateText(isOpening) {
+                const { toggleText } = this.elements;
+                const currentLabel = isOpening ? 'Menu' : 'Close';
+                const targetLabel = isOpening ? 'Close' : 'Menu';
+                
+                const cycles = 3;
+                const sequence = [currentLabel];
+                let last = currentLabel;
+                
+                for (let i = 0; i < cycles; i++) {
+                    last = last === 'Menu' ? 'Close' : 'Menu';
+                    sequence.push(last);
+                }
+                
+                if (last !== targetLabel) sequence.push(targetLabel);
+                sequence.push(targetLabel);
+                
+                toggleText.innerHTML = sequence.map(text => 
+                    `<span class="sm-toggle-line">${text}</span>`
+                ).join('');
+                
+                gsap.set(toggleText, { yPercent: 0 });
+                
+                const lineCount = sequence.length;
+                const finalShift = ((lineCount - 1) / lineCount) * 100;
+                
+                gsap.to(toggleText, {
+                    yPercent: -finalShift,
+                    duration: 0.5 + lineCount * 0.07,
+                    ease: 'power4.out'
+                });
+            }
+
+            toggleTheme() {
+                this.currentTheme = this.currentTheme === 'dark' ? 'light' : 'dark';
+                localStorage.setItem('theme', this.currentTheme);
+                
+                document.body.classList.toggle('light-mode', this.currentTheme === 'light');
+                this.updateThemeUI();
+                
+                if (window.lightRays) {
+                    window.lightRays.updateTheme(this.currentTheme);
+                }
+            }
+
+            updateThemeUI() {
+                const { themeToggle } = this.elements;
+                const isLight = this.currentTheme === 'light';
+                
+                themeToggle.innerHTML = `
+                    <i class="fas fa-${isLight ? 'sun' : 'moon'}"></i> 
+                    <span>${isLight ? 'Light' : 'Dark'} Mode</span>
+                `;
+                
+                if (isLight) {
+                    document.body.classList.add('light-mode');
+                }
+            }
+        }
+
+        // ============================================
+        // JOB PORTAL APPLICATION
+        // ============================================
+        
+        class JobPortalApp {
+            constructor() {
+                this.categories = [
+                    { 
+                        name: 'Technology', 
+                        color: '#6366f1',
+                        jobs: []
+                    },
+                    { 
+                        name: 'Design', 
+                        color: '#f59e0b',
+                        jobs: []
+                    },
+                    { 
+                        name: 'Marketing', 
+                        color: '#10b981',
+                        jobs: []
+                    },
+                    { 
+                        name: 'Finance', 
+                        color: '#8b5cf6',
+                        jobs: []
+                    },
+                    { 
+                        name: 'Healthcare', 
+                        color: '#ef4444',
+                        jobs: []
+                    },
+                    { 
+                        name: 'Sales', 
+                        color: '#06b6d4',
+                        jobs: []
+                    }
+                ];
+
+                this.allJobs = [];
+                this.filteredJobs = [];
+                this.currentCategory = 'all';
+                this.savedJobs = new Set(JSON.parse(localStorage.getItem('savedJobs') || '[]'));
+                this.tiltedCards = [];
+                this.currentUser = null;
+                this.apiAvailable = true; // Track API availability
+                
+                this.init();
+            }
+
+            async init() {
+                await this.loadJobs();
+                this.renderFolders();
+                this.renderCandidates();
+                this.renderJobs();
+                this.setupEventListeners();
+            }
+            
+            async loadJobs() {
+                try {
+                    const response = await fetch(API_BASE_URL + '/api/jobs');
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.allJobs = data.jobs.map(job => ({
+                            ...job,
+                            id: job.id,
+                            title: job.title,
+                            company: job.company,
+                            location: job.location,
+                            salary: job.salary,
+                            tags: job.tags ? job.tags.split(',') : [],
+                            type: job.job_type,
+                            description: job.description,
+                            requirements: job.requirements ? job.requirements.split(';') : [],
+                            responsibilities: job.responsibilities ? job.responsibilities.split(';') : [],
+                            benefits: job.benefits ? job.benefits.split(';') : [],
+                            postedDate: this.formatDate(job.created_at),
+                            category: this.getCategoryForJob(job),
+                            categoryColor: this.getColorForCategory(this.getCategoryForJob(job))
+                        }));
+                        
+                        // Group jobs by category
+                        this.categories.forEach(category => {
+                            category.jobs = this.allJobs.filter(job => 
+                                job.category.toLowerCase() === category.name.toLowerCase()
+                            );
+                        });
+                        
+                        this.filteredJobs = [...this.allJobs];
+                        this.apiAvailable = true;
+                    } else {
+                        // Fallback to sample data if API fails
+                        console.log('API not available, loading sample data...');
+                        this.loadSampleData();
+                        this.apiAvailable = false;
+                        showToast('Running in offline mode with sample data');
+                    }
+                } catch (error) {
+                    console.error('Failed to load jobs:', error);
+                    // Fallback to sample data if API fails
+                    console.log('API connection error, loading sample data...');
+                    this.loadSampleData();
+                    this.apiAvailable = false;
+                    showToast('Running in offline mode with sample data');
+                }
+            }
+            
+            loadSampleData() {
+                console.log('Loading sample data...');
+                this.categories = [
+                    { 
+                        name: 'Technology', 
+                        color: '#6366f1',
+                        jobs: [
+                            { title: 'Senior Full-Stack Developer', company: 'TechNova Inc.', location: 'Remote', salary: '$120k-160k', tags: ['React', 'Node.js', 'AWS'], type: 'Full-time' },
+                            { title: 'Data Scientist', company: 'AI Solutions Corp', location: 'Hybrid', salary: '$130k-180k', tags: ['Python', 'ML', 'Statistics'], type: 'Full-time' },
+                            { title: 'DevOps Engineer', company: 'CloudTech', location: 'Remote', salary: '$110k-150k', tags: ['Docker', 'Kubernetes', 'CI/CD'], type: 'Full-time' },
+                            { title: 'Frontend Developer', company: 'WebCraft Studio', location: 'On-site', salary: '$90k-120k', tags: ['React', 'TypeScript', 'CSS'], type: 'Full-time' },
+                            { title: 'Mobile App Developer', company: 'AppGenius', location: 'Hybrid', salary: '$100k-140k', tags: ['React Native', 'iOS', 'Android'], type: 'Full-time' }
+                        ]
+                    },
+                    { 
+                        name: 'Design', 
+                        color: '#f59e0b',
+                        jobs: [
+                            { title: 'UX/UI Designer', company: 'DesignStudio Pro', location: 'Hybrid', salary: '$90k-120k', tags: ['Figma', 'Adobe', 'UX Research'], type: 'Full-time' },
+                            { title: 'Creative Director', company: 'BrandCraft', location: 'On-site', salary: '$130k-170k', tags: ['Leadership', 'Branding', 'Strategy'], type: 'Full-time' },
+                            { title: 'Product Designer', company: 'InnovateUX', location: 'Remote', salary: '$95k-125k', tags: ['Prototyping', 'User Testing', 'Design Systems'], type: 'Full-time' },
+                            { title: 'Graphic Designer', company: 'Visual Arts Co', location: 'On-site', salary: '$60k-80k', tags: ['Photoshop', 'Illustrator', 'Print Design'], type: 'Full-time' }
+                        ]
+                    },
+                    { 
+                        name: 'Marketing', 
+                        color: '#10b981',
+                        jobs: [
+                            { title: 'Digital Marketing Manager', company: 'GrowthHackers Ltd', location: 'Remote', salary: '$80k-110k', tags: ['Google Ads', 'SEO', 'Analytics'], type: 'Full-time' },
+                            { title: 'Content Marketing Lead', company: 'ContentCorp', location: 'Hybrid', salary: '$75k-105k', tags: ['Content Strategy', 'Social Media', 'Copywriting'], type: 'Full-time' },
+                            { title: 'Marketing Director', company: 'MarketMinds', location: 'On-site', salary: '$120k-160k', tags: ['Strategy', 'Team Leadership', 'Budget Management'], type: 'Full-time' },
+                            { title: 'Social Media Manager', company: 'SocialBoost', location: 'Remote', salary: '$55k-75k', tags: ['Instagram', 'TikTok', 'Community Management'], type: 'Full-time' }
+                        ]
+                    },
+                    { 
+                        name: 'Finance', 
+                        color: '#8b5cf6',
+                        jobs: [
+                            { title: 'Financial Analyst', company: 'InvestPro Financial', location: 'On-site', salary: '$70k-95k', tags: ['Excel', 'SQL', 'Financial Modeling'], type: 'Full-time' },
+                            { title: 'Investment Banking Associate', company: 'Elite Capital', location: 'On-site', salary: '$150k-200k', tags: ['Valuation', 'M&A', 'Financial Analysis'], type: 'Full-time' },
+                            { title: 'Risk Manager', company: 'SecureFinance', location: 'Hybrid', salary: '$100k-135k', tags: ['Risk Assessment', 'Compliance', 'Regulations'], type: 'Full-time' },
+                            { title: 'Accountant', company: 'NumbersCorp', location: 'On-site', salary: '$55k-75k', tags: ['QuickBooks', 'Tax Preparation', 'Auditing'], type: 'Full-time' }
+                        ]
+                    },
+                    { 
+                        name: 'Healthcare', 
+                        color: '#ef4444',
+                        jobs: [
+                            { title: 'Registered Nurse', company: 'Metropolitan Hospital', location: 'On-site', salary: '$65k-85k', tags: ['Patient Care', 'Clinical', 'BLS'], type: 'Full-time' },
+                            { title: 'Medical Researcher', company: 'BioTech Institute', location: 'On-site', salary: '$90k-120k', tags: ['Research', 'Clinical Trials', 'Data Analysis'], type: 'Full-time' },
+                            { title: 'Healthcare Administrator', company: 'HealthSystem Plus', location: 'Hybrid', salary: '$80k-110k', tags: ['Management', 'Healthcare Policy', 'Operations'], type: 'Full-time' },
+                            { title: 'Physical Therapist', company: 'Rehab Center', location: 'On-site', salary: '$75k-95k', tags: ['Rehabilitation', 'Patient Care', 'Exercise'], type: 'Full-time' }
+                        ]
+                    },
+                    { 
+                        name: 'Sales', 
+                        color: '#06b6d4',
+                        jobs: [
+                            { title: 'Sales Executive', company: 'SalesPro Corp', location: 'Remote', salary: '$60k-90k + Commission', tags: ['B2B Sales', 'CRM', 'Lead Generation'], type: 'Full-time' },
+                            { title: 'Account Manager', company: 'ClientSuccess Ltd', location: 'Hybrid', salary: '$70k-100k', tags: ['Account Management', 'Relationship Building', 'Upselling'], type: 'Full-time' },
+                            { title: 'Sales Director', company: 'Revenue Growth Inc', location: 'On-site', salary: '$120k-180k', tags: ['Sales Strategy', 'Team Leadership', 'Revenue Growth'], type: 'Full-time' },
+                            { title: 'Business Development Rep', company: 'GrowthCorp', location: 'Remote', salary: '$50k-70k + Commission', tags: ['Cold Calling', 'Prospecting', 'Pipeline Management'], type: 'Full-time' }
+                        ]
+                    }
+                ];
+
+                this.allJobs = this.categories.flatMap((category, catIndex) => 
+                    category.jobs.map((job, jobIndex) => ({
+                        ...job,
+                        id: catIndex * 100 + jobIndex + 1,
+                        category: category.name.toLowerCase(),
+                        categoryColor: category.color,
+                        description: `Join our dynamic team in the ${category.name.toLowerCase()} sector. This role offers exciting opportunities for growth and innovation in a collaborative environment.`,
+                        requirements: [
+                            'Bachelor\'s degree in relevant field or equivalent experience',
+                            '3+ years of professional experience in the field',
+                            'Strong communication and teamwork skills',
+                            'Proficiency in relevant tools and technologies'
+                        ],
+                        responsibilities: [
+                            'Lead key initiatives and drive project success',
+                            'Collaborate effectively with cross-functional teams',
+                            'Contribute to strategic planning and execution',
+                            'Mentor junior team members and share knowledge'
+                        ],
+                        benefits: [
+                            'Comprehensive health insurance coverage',
+                            'Flexible work arrangements and remote options',
+                            'Professional development and learning opportunities',
+                            'Competitive salary with performance bonuses',
+                            '401(k) retirement plan with company matching'
+                        ],
+                        postedDate: ['1 day ago', '2 days ago', '3 days ago', '1 week ago'][Math.floor(Math.random() * 4)]
+                    }))
+                );
+
+                this.filteredJobs = [...this.allJobs];
+            }
+            
+            getCategoryForJob(job) {
+                const title = job.title.toLowerCase();
+                const description = (job.description || '').toLowerCase();
+                
+                if (title.includes('developer') || title.includes('engineer') || title.includes('programmer') || 
+                    description.includes('software') || description.includes('development')) {
+                    return 'technology';
+                } else if (title.includes('design') || title.includes('ux') || title.includes('ui') || 
+                          title.includes('creative') || title.includes('graphic')) {
+                    return 'design';
+                } else if (title.includes('marketing') || title.includes('digital') || title.includes('content') || 
+                          title.includes('social media')) {
+                    return 'marketing';
+                } else if (title.includes('finance') || title.includes('financial') || title.includes('accountant') || 
+                          title.includes('investment') || title.includes('banking')) {
+                    return 'finance';
+                } else if (title.includes('healthcare') || title.includes('nurse') || title.includes('medical') || 
+                          title.includes('doctor') || title.includes('therapist')) {
+                    return 'healthcare';
+                } else if (title.includes('sales') || title.includes('account manager') || title.includes('business development')) {
+                    return 'sales';
+                }
+                
+                // Default to technology
+                return 'technology';
+            }
+            
+            getColorForCategory(categoryName) {
+                const category = this.categories.find(cat => 
+                    cat.name.toLowerCase() === categoryName.toLowerCase()
+                );
+                return category ? category.color : '#6366f1';
+            }
+            
+            formatDate(dateString) {
+                const date = new Date(dateString);
+                const now = new Date();
+                const diffTime = Math.abs(now - date);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays === 1) return '1 day ago';
+                if (diffDays < 7) return `${diffDays} days ago`;
+                if (diffDays < 30) return `${Math.ceil(diffDays / 7)} weeks ago`;
+                return `${Math.ceil(diffDays / 30)} months ago`;
+            }
+
+            updateUser(user) {
+                this.currentUser = user;
+                // Refresh jobs when user updates to get any personalized data
+                if (this.apiAvailable) {
+                    this.loadJobs().then(() => {
+                        this.renderJobs();
+                    });
+                }
+            }
+            
+            refresh() {
+                this.currentUser = window.userManager.getCurrentUserFromStorage();
+                this.loadJobs().then(() => {
+                    this.renderFolders();
+                    this.renderJobs();
+                });
+            }
+
+            renderFolders() {
+                const categoryFolders = document.getElementById('categoryFolders');
+                categoryFolders.innerHTML = '';
+
+                this.categories.forEach(category => {
+                    const folder = new Folder({
+                        color: category.color,
+                        size: 1.2,
+                        items: category.jobs.slice(0, 3),
+                        category: category.name,
+                        jobCount: category.jobs.length
+                    });
+
+                    categoryFolders.appendChild(folder.createElement());
+                });
+
+                // Animate folders on load
+                gsap.fromTo('.category-item', 
+                    { opacity: 0, y: 50, rotationY: 45 }, 
+                    { 
+                        opacity: 1, 
+                        y: 0, 
+                        rotationY: 0,
+                        duration: 0.8, 
+                        stagger: 0.15, 
+                        ease: "back.out(1.7)",
+                        delay: 0.3
+                    }
+                );
+            }
+
+            renderCandidates() {
+                const chromaContainer = document.getElementById('chromaGridContainer');
+                this.chromaGrid = new ChromaGrid(chromaContainer, {
+                    radius: 300,
+                    columns: 3,
+                    rows: 2,
+                    damping: 0.45,
+                    fadeOut: 0.6,
+                    ease: 'power3.out'
+                });
+
+                // Animate ChromaGrid on load
+                setTimeout(() => {
+                    gsap.fromTo('.chroma-card', 
+                        { opacity: 0, y: 60, scale: 0.8 }, 
+                        { 
+                            opacity: 1, 
+                            y: 0, 
+                            scale: 1,
+                            duration: 1, 
+                            stagger: 0.1, 
+                            ease: "back.out(1.7)",
+                            delay: 0.5
+                        }
+                    );
+                }, 100);
+            }
+
+            async filterByCategory(category) {
+                this.currentCategory = category;
+                
+                // Update filter chips
+                document.querySelectorAll('.filter-chip').forEach(chip => {
+                    chip.classList.remove('active');
+                    if (chip.dataset.category === category) {
+                        chip.classList.add('active');
+                    }
+                });
+
+                await this.applyFilters();
+                showToast(`Showing ${this.filteredJobs.length} ${category === 'all' ? '' : category} jobs`);
+            }
+
+            async applyFilters() {
+                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                
+                let baseJobs = this.currentCategory === 'all' 
+                    ? this.allJobs 
+                    : this.allJobs.filter(job => job.category === this.currentCategory);
+                
+                if (searchTerm) {
+                    this.filteredJobs = baseJobs.filter(job => 
+                        job.title.toLowerCase().includes(searchTerm) ||
+                        job.company.toLowerCase().includes(searchTerm) ||
+                        job.tags.some(tag => tag.toLowerCase().includes(searchTerm)) ||
+                        job.location.toLowerCase().includes(searchTerm)
+                    );
+                } else {
+                    this.filteredJobs = baseJobs;
+                }
+                
+                this.renderJobs();
+            }
+
+            async renderJobs() {
+                const jobsGrid = document.getElementById('jobsGrid');
+                const emptyState = document.getElementById('emptyState');
+                const loading = document.getElementById('jobsLoading');
+                
+                // Cleanup existing tilted cards
+                this.tiltedCards.forEach(card => card.destroy());
+                this.tiltedCards = [];
+                
+                // Show loading
+                loading.style.display = 'flex';
+                jobsGrid.style.opacity = '0.5';
+                
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    jobsGrid.style.opacity = '1';
+                    
+                    if (this.filteredJobs.length === 0) {
+                        jobsGrid.style.display = 'none';
+                        emptyState.style.display = 'block';
+                        return;
+                    }
+                    
+                    jobsGrid.style.display = 'grid';
+                    emptyState.style.display = 'none';
+                    
+                    jobsGrid.innerHTML = this.filteredJobs.map(job => this.createTiltedJobCard(job)).join('');
+                    this.setupJobCardListeners();
+                    this.initializeTiltedCards();
+                    
+                    // Animate job cards
+                    gsap.fromTo('.job-card-wrapper', 
+                        { opacity: 0, y: 30, scale: 0.98 }, 
+                        { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.05, ease: "power2.out" }
+                    );
+                }, 500);
+            }
+
+            createTiltedJobCard(job) {
+                const isSaved = this.savedJobs.has(job.id);
+                
+                return `
+                    <div class="job-card-wrapper" data-job-id="${job.id}">
+                        <figure class="tilted-card-figure">
+                            <div class="tilted-card-mobile-alert">
+                                3D effect optimized for desktop
+                            </div>
+                            <div class="tilted-card-inner">
+                                <div class="tilted-job-card">
+                                    <div class="job-header">
+                                        <div class="company-info">
+                                            <div class="company-logo" style="background: ${job.categoryColor};">
+                                                ${job.company.substring(0, 2).toUpperCase()}
+                                            </div>
+                                            <div>
+                                                <h3 class="job-title">${job.title}</h3>
+                                                <p class="company-name">${job.company}</p>
+                                                <p class="job-location"><i class="fas fa-map-marker-alt"></i> ${job.location}</p>
+                                            </div>
+                                        </div>
+                                        <div class="job-actions">
+                                            <button class="action-btn save-btn ${isSaved ? 'saved' : ''}" data-job-id="${job.id}">
+                                                <i class="fas fa-heart"></i>
+                                            </button>
+                                            <button class="action-btn share-btn">
+                                                <i class="fas fa-share"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p class="job-description">${job.description}</p>
+                                    <div class="job-tags">
+                                        ${job.tags.map(tag => `<span class="job-tag">${tag}</span>`).join('')}
+                                    </div>
+                                    <div class="job-footer">
+                                        <span class="job-salary">${job.salary}</span>
+                                        <span class="job-posted">${job.postedDate}</span>
+                                    </div>
+                                </div>
+                                <div class="tilted-card-overlay"></div>
+                            </div>
+                            <figcaption class="tilted-card-caption">
+                                ${job.title} at ${job.company}
+                            </figcaption>
+                        </figure>
+                    </div>
+                `;
+            }
+
+            initializeTiltedCards() {
+                const cardElements = document.querySelectorAll('.tilted-card-figure');
+                cardElements.forEach(element => {
+                    const tiltedCard = new TiltedCard(element, {
+                        scaleOnHover: 1.05,
+                        rotateAmplitude: 12,
+                        showTooltip: true
+                    });
+                    this.tiltedCards.push(tiltedCard);
+                });
+            }
+
+            setupEventListeners() {
+                // Search
+                document.getElementById('searchInput').addEventListener('input', () => {
+                    this.applyFilters();
+                });
+
+                // Filter chips
+                document.querySelectorAll('.filter-chip').forEach(chip => {
+                    chip.addEventListener('click', () => {
+                        this.filterByCategory(chip.dataset.category);
+                    });
+                });
+
+                // Modal
+                document.getElementById('modalClose').addEventListener('click', () => {
+                    this.closeModal();
+                });
+
+                document.getElementById('jobModal').addEventListener('click', (e) => {
+                    if (e.target === e.currentTarget) this.closeModal();
+                });
+
+                document.getElementById('saveJobBtn').addEventListener('click', () => {
+                    this.saveCurrentJob();
+                });
+
+                document.getElementById('applyJobBtn').addEventListener('click', () => {
+                    this.applyForCurrentJob();
+                });
+            }
+
+            setupJobCardListeners() {
+                // Job card clicks
+                document.querySelectorAll('.job-card-wrapper').forEach(card => {
+                    card.addEventListener('click', (e) => {
+                        if (!e.target.closest('.action-btn')) {
+                            const jobId = parseInt(card.dataset.jobId);
+                            this.openJobModal(jobId);
+                        }
+                    });
+                });
+
+                // Save buttons
+                document.querySelectorAll('.save-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const jobId = parseInt(btn.dataset.jobId);
+                        this.toggleSaveJob(jobId, btn);
+                    });
+                });
+
+                // Share buttons
+                document.querySelectorAll('.share-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.shareJob();
+                    });
+                });
+            }
+
+            async toggleSaveJob(jobId, btn) {
+                if (!window.userManager.isLoggedIn()) {
+                    showToast('Please sign in to save jobs');
+                    window.authSystem.openAuth('signin');
+                    return;
+                }
+                
+                try {
+                    const isSaved = this.savedJobs.has(jobId);
+                    let response;
+                    
+                    if (isSaved) {
+                        // Unsave job
+                        response = await fetch(API_BASE_URL + `/api/jobs/unsave/${jobId}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                    } else {
+                        // Save job
+                        response = await fetch(API_BASE_URL + `/api/jobs/save/${jobId}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                        }
+                        });
+                    }
+                    
+                    if (response.ok) {
+                        if (isSaved) {
+                            this.savedJobs.delete(jobId);
+                            btn.classList.remove('saved');
+                            showToast('Job removed from saved');
+                        } else {
+                            this.savedJobs.add(jobId);
+                            btn.classList.add('saved');
+                            showToast('Job saved successfully');
+                        }
+                        localStorage.setItem('savedJobs', JSON.stringify([...this.savedJobs]));
+                    } else {
+                        const data = await response.json();
+                        showToast(data.error || 'Failed to update saved jobs');
+                    }
+                } catch (error) {
+                    console.error('Save job error:', error);
+                    showToast('Failed to update saved jobs. API might be unavailable.');
+                }
+            }
+
+            shareJob() {
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'Check out this job opportunity',
+                        url: window.location.href
+                    });
+                } else {
+                    navigator.clipboard.writeText(window.location.href);
+                    showToast('Link copied to clipboard');
+                }
+            }
+
+            async openJobModal(jobId) {
+                const job = this.allJobs.find(j => j.id === jobId);
+                if (!job) return;
+
+                this.currentJobId = jobId;
+
+                const modalInfo = document.getElementById('modalJobInfo');
+                const modalDetails = document.getElementById('modalJobDetails');
+
+                modalInfo.innerHTML = `
+                    <div class="job-detail-header">
+                        <div class="company-logo" style="background: ${job.categoryColor};">
+                            ${job.company.substring(0, 2).toUpperCase()}
+                        </div>
+                        <div class="job-detail-info">
+                            <h2>${job.title}</h2>
+                            <p class="company-name">${job.company}</p>
+                            <div class="job-detail-meta">
+                                <div class="meta-item">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span>${job.location}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-clock"></i>
+                                    <span>${job.type}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-dollar-sign"></i>
+                                    <span>${job.salary}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-calendar"></i>
+                                    <span>Posted ${job.postedDate}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                modalDetails.innerHTML = `
+                    <div class="job-section">
+                        <h3>About the Role</h3>
+                        <p>${job.description}</p>
+                    </div>
+                    <div class="job-section">
+                        <h3>Key Responsibilities</h3>
+                        <ul>
+                            ${(job.responsibilities || []).map(resp => `<li>${resp}</li>`).join('')}
+                        </ul>
+                    </div>
+                    <div class="job-section">
+                        <h3>Requirements</h3>
+                        <ul>
+                            ${(job.requirements || []).map(req => `<li>${req}</li>`).join('')}
+                        </ul>
+                    </div>
+                    <div class="job-section">
+                        <h3>Benefits & Perks</h3>
+                        <ul>
+                            ${(job.benefits || []).map(benefit => `<li>${benefit}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+
+                const modal = document.getElementById('jobModal');
+                modal.style.display = 'flex';
+                setTimeout(() => modal.classList.add('active'), 10);
+            }
+
+            closeModal() {
+                const modal = document.getElementById('jobModal');
+                modal.classList.remove('active');
+                setTimeout(() => modal.style.display = 'none', 400);
+            }
+
+            async saveCurrentJob() {
+                if (!this.currentJobId) return;
+                
+                if (!window.userManager.isLoggedIn()) {
+                    showToast('Please sign in to save jobs');
+                    window.authSystem.openAuth('signin');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(API_BASE_URL + `/api/jobs/save/${this.currentJobId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        showToast('Job saved to your profile!');
+                    } else {
+                        const data = await response.json();
+                        showToast(data.error || 'Failed to save job');
+                    }
+                } catch (error) {
+                    console.error('Save job error:', error);
+                    showToast('Failed to save job. API might be unavailable.');
+                }
+            }
+
+            async applyForCurrentJob() {
+                if (!this.currentJobId) return;
+                
+                if (!window.userManager.isLoggedIn()) {
+                    showToast('Please sign in to apply for jobs');
+                    window.authSystem.openAuth('signin');
+                    return;
+                }
+                
+                // Check if user is job seeker
+                if (window.userManager.getUserRole() !== 'jobseeker') {
+                    showToast('Only job seekers can apply for jobs');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(API_BASE_URL + `/api/jobs/apply/${this.currentJobId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            cover_letter: '' // In a real app, you'd collect this from a form
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        showToast('Application submitted successfully!');
+                        this.closeModal();
+                    } else {
+                        const data = await response.json();
+                        showToast(data.error || 'Failed to submit application');
+                    }
+                } catch (error) {
+                    console.error('Apply job error:', error);
+                    showToast('Failed to submit application. API might be unavailable.');
+                }
+            }
+        }
+
+        // ============================================
+        // HELPER FUNCTIONS
+        // ============================================
+
+        function scrollToSection(target) {
+            const element = document.getElementById(target);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Make functions globally available
+        window.scrollToSection = scrollToSection;
+        window.showToast = showToast;
+
+        // ============================================
+        // APPLICATION INITIALIZATION
+        // ============================================
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('Initializing JobSpace with Role-Based Authentication...');
+            
+            // Initialize User Manager first
+            window.userManager = new UserManager();
+            
+            // Initialize Light Rays Background
+            const lightRaysContainer = document.getElementById('lightRaysContainer');
+            window.lightRays = new LightRays(lightRaysContainer, {
+                raysOrigin: 'top-center',
+                raysColor: '#9370db',
+                raysSpeed: 1,
+                lightSpread: 1.5,
+                rayLength: 2,
+                pulsating: false,
+                fadeDistance: 1.2,
+                saturation: 1.0,
+                followMouse: true,
+                mouseInfluence: 0.15,
+                noiseAmount: 0.1,
+                distortion: 0.05
+            });
+            
+            // Initialize all other components
+            window.authSystem = new AuthSystem();
+            window.staggeredMenu = new StaggeredMenu();
+            window.jobPortal = new JobPortalApp();
+            
+            // Initial page load animations
+            gsap.fromTo('.section', 
+                { opacity: 0, y: 50 },
+                { opacity: 1, y: 0, duration: 1, stagger: 0.2, delay: 0.5, ease: "power2.out" }
+            );
+            
+            console.log('JobSpace with Role-Based Authentication initialized successfully!');
+            
+            // Welcome message based on user status
+            setTimeout(() => {
+                const userRole = window.userManager.getUserRole();
+                if (userRole === 'jobseeker') {
+                    showToast('🔍 Welcome Job Seeker! Discover amazing opportunities.');
+                } else if (userRole === 'employer') {
+                    showToast('🏢 Welcome Employer! Find exceptional talent.');
+                } else {
+                    showToast('✨ Welcome to JobSpace! Sign up to get started.');
+                }
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
+
